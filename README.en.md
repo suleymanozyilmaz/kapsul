@@ -33,7 +33,7 @@ Requirements: Python 3.11+, git, and one of these sandboxes:
 
 ```sh
 pipx install kapsul        # or: uv tool install kapsul  /  pip install --user kapsul
-kapsul init                # asks for your Evren token
+kapsul init                # asks for your Evren token, lets you pick a model
 kapsul doctor              # checks that everything is in place
 ```
 
@@ -64,6 +64,7 @@ git worktree remove ../myrepo.kapsul/20261222-101500
 | `--worktree PATH` | use an existing worktree (not on a protected branch: `main`, `master`, `dev`, `develop`) |
 | `--base origin/dev` | start point of the new branch |
 | `--max-turns 30` | turn limit (default 60) |
+| `--model NAME` | another model for this job only; `kapsul models` lists them |
 | `--profile go` | tool profile; detected from project files by default (go, node, python, rust, make) |
 | `--backend docker` | `auto`, `docker`, `podman`, `macos` |
 
@@ -88,7 +89,7 @@ The token is never stored in that file. `kapsul init` writes it to a separate `c
 
 ## Evren notes
 
-- The default model is `deepseek-v4.1-flash`, with a daily quota of 15M tokens that resets at 03:00. Input and output tokens count against the quota; cache reads do not.
+- The gateway offers several models. `kapsul models` lists them and marks the default with `*`; change it with `kapsul init`. The initial default is `deepseek-v4.1-flash`, with a daily quota of 15M tokens that resets at 03:00. Input and output tokens count against the quota; cache reads do not.
 - The gateway was seen to serve at most 2 concurrent requests per account and model, so kapsul runs at most 2 jobs at a time (`max_concurrent`).
 - The local log is approximate; the gateway's own counter is authoritative. With `quota_threshold = 0.9`, no new job starts once 90% of the quota is used.
 - The gateway processes prompts and responses, and its content filter may refuse security-related prompts. Do not put unmasked sensitive data in tasks.

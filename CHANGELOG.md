@@ -11,3 +11,4 @@ First open-source release, based on the private `evren-ajan` scripts.
 - Automatic worktree + branch per job; protected-branch guard; git integrity check after each run.
 - Tool profiles detected from the project (go, node, python, rust, make).
 - Local usage log, daily quota threshold, concurrency limit.
+- Model menu in `kapsul init` from the gateway's `/v1/models`; `kapsul models`; `kapsul run --model`.

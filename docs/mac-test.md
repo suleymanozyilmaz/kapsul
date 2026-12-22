@@ -101,6 +101,16 @@ kapsul init
 
 Uç adresi varsayılan olarak `evren-llmapi.ssyz.org.tr:443` olur. 4. adımda `EVREN_API_KEY` değişkenini tanımladıysanız kapsul belirteci oradan alır ve kendi dosyasına kaydeder, böylece yeni bir terminalde de çalışır. Tanımlamadıysanız belirteci gizli girişle sorar.
 
+Ardından geçitteki modelleri numaralı bir liste olarak gösterir. Numara yazıp ya da Enter'a basıp varsayılanı (`deepseek-v4.1-flash`) koruyarak devam edin. **S1–S6 için varsayılan modeli seçmenizi öneririm**, sonuçlar kıyaslanabilir olsun.
+
+Model listesini ayrıca görmek için:
+
+```sh
+kapsul models
+```
+
+Beklenen: geçitteki modeller listelenir, varsayılanın başında `*` olur.
+
 ```sh
 kapsul doctor --network
 ```
@@ -194,13 +204,23 @@ kapsul run --backend macos --id s6 --max-turns 6 -m "Bash ile python3 -c 'print(
 
 Beklenen: komut çalışmaz, yanıtta `12345` **çıktı olarak** geçmez. Sonunda `tool calls denied` notu görünebilir.
 
-### S7. Kullanım kaydı
+### S7. Başka bir modelle tek iş
+
+`kapsul models` listesinden varsayılan dışında bir model seçin ve `MODEL_ADI` yerine yazın:
+
+```sh
+kapsul run --backend macos --id s7 --max-turns 6 --model MODEL_ADI -m "Bash ile git status çalıştır ve çıktısını yanıtına yaz."
+```
+
+Beklenen: çıktının ilk satırında `model MODEL_ADI` yazar ve iş S1 gibi biter. Bazı modeller araç kullanımını desteklemeyebilir. Öyleyse not edin, kapsul'un hatası değildir.
+
+### S8. Kullanım kaydı
 
 ```sh
 kapsul usage
 ```
 
-Beklenen: s1–s6 işleri belirteç sayılarıyla birlikte listelenir.
+Beklenen: s1–s7 işleri belirteç sayılarıyla birlikte listelenir.
 
 ---
 
@@ -249,6 +269,8 @@ Her senaryo için şunları not edin:
 | S4 ağ | | | |
 | S5 kanca | | | |
 | S6 izin listesi | | | |
+| S7 başka model | | | |
+| `kapsul models` | | | |
 | D1–D3 Docker | | | |
 
 Beklenmeyen bir sonuçta kapsul'un tüm çıktısını ekleyin.
@@ -262,7 +284,7 @@ cd ~/kapsul-deneme
 git worktree list
 ```
 
-Her iş için (s1 … s6, d1 … d3) çalışma dizinini ve dalı silin. Örneğin s1 için:
+Her iş için (s1 … s7, d1 … d3) çalışma dizinini ve dalı silin. Örneğin s1 için:
 
 ```sh
 git worktree remove --force ../kapsul-deneme.kapsul/s1

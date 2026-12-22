@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from kapsul import __version__, claude, config as config_mod, gitinfo, paths, quota, runner
+from kapsul import __version__, claude, config as config_mod, evren, gitinfo, paths, quota, runner
 from kapsul.sandbox import BackendUnavailable, choose, engine_running, macos_available
 
 EPILOG = """examples:
@@ -16,6 +16,8 @@ EPILOG = """examples:
   kapsul run task.md                       run task.md in a new worktree of the current repo
   kapsul run -m "Fix the failing test in parser_test.go"
   kapsul run task.md --worktree ../repo-fix --max-turns 30
+  kapsul models                            models available on the gateway (* = default)
+  kapsul run task.md --model NAME          use another model for one job
   kapsul usage                             today's token usage against the daily quota
   kapsul doctor                            check that everything is in place
 """
@@ -61,6 +63,8 @@ def cmd_init(args):
     if token is not None and not token:
         _out("kapsul: a token is required")
         return 2
+    if not args.model and sys.stdin.isatty() and not args.token_stdin:
+        cfg.model = choose_model(cfg, token or config_mod.load_token())
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(config_mod.dump(cfg), encoding="utf-8")
     if token:
@@ -70,6 +74,27 @@ def cmd_init(args):
         _out(f"kapsul: token stored in {paths.credentials_file()} (readable only by you)")
     _out("kapsul: next: `kapsul doctor`, then `kapsul run task.md` inside a git repository")
     return 0
+
+
+def choose_model(cfg, token) -> str:
+    """Interactive model menu from the gateway's list; falls back to typing a name."""
+    try:
+        models = evren.list_models(cfg.base_url, token, cfg.ca_file) if token else []
+    except evren.GatewayError as e:
+        _out(f"kapsul: could not list the gateway's models ({e})")
+        models = []
+    if models:
+        _out("Models available on the Evren gateway:")
+        for i, m in enumerate(models, 1):
+            _out(f"  {i:2}) {m}" + ("   (current)" if m == cfg.model else ""))
+        prompt = f"Model number or name [{cfg.model}]: "
+    else:
+        prompt = f"Model name [{cfg.model}]: "
+    while True:
+        try:
+            return evren.pick(models, cfg.model, input(prompt))
+        except ValueError as e:
+            _out(f"kapsul: {e}")
 
 
 # --- run -----------------------------------------------------------------------------------------------------------
@@ -89,6 +114,8 @@ def read_task(args):
 
 def cmd_run(args):
     cfg = config_mod.load()
+    if args.model:
+        cfg.model = args.model
     task = read_task(args)
     if not task.strip():
         raise runner.JobError("the task is empty")
@@ -120,6 +147,27 @@ def cmd_usage(args):
     if running:
         print("\nrunning: " + ", ".join(h.get("job", "?") for h in running))
     print(f"\nlog: {paths.usage_log()}  (approximate; the gateway's own counter is authoritative)")
+    return 0
+
+
+# --- models --------------------------------------------------------------------------------------------------------
+
+def cmd_models(args):
+    cfg = config_mod.load()
+    token = config_mod.load_token()
+    if not token:
+        _out("kapsul: Evren token not found: run `kapsul init` or set EVREN_API_KEY")
+        return 2
+    try:
+        models = evren.list_models(cfg.base_url, token, cfg.ca_file)
+    except evren.GatewayError as e:
+        _out(f"kapsul: could not list models from {cfg.endpoint}: {e}")
+        return 1
+    for m in models:
+        print(("* " if m == cfg.model else "  ") + m)
+    if cfg.model not in models:
+        _out(f"kapsul: the configured model {cfg.model!r} is not in the gateway's list")
+    _out("kapsul: change the default with `kapsul init`, or per job with `kapsul run --model NAME`")
     return 0
 
 
@@ -213,7 +261,7 @@ def parser():
 
     p = sub.add_parser("init", help="configure the Evren endpoint and token")
     p.add_argument("--endpoint", help=f"gateway host or host:port (default {config_mod.DEFAULT_ENDPOINT})")
-    p.add_argument("--model", help=f"model (default {config_mod.DEFAULT_MODEL})")
+    p.add_argument("--model", help=f"model, skips the menu (default {config_mod.DEFAULT_MODEL}; see `kapsul models`)")
     p.add_argument("--ca-file", help="corporate CA bundle for the gateway's TLS")
     p.add_argument("--token-stdin", action="store_true", help="read the token from stdin (for scripts)")
     p.add_argument("--force", action="store_true", help="replace an existing token")
@@ -227,11 +275,15 @@ def parser():
     p.add_argument("--repo", default=".", help="repository to create the worktree from (default: .)")
     p.add_argument("--base", default="HEAD", help="start point of the new branch (default: HEAD)")
     p.add_argument("--max-turns", type=int, help="turn limit (default from config: 60)")
+    p.add_argument("--model", help="model for this job (default from config; see `kapsul models`)")
     p.add_argument("--backend", choices=config_mod.BACKENDS, help="sandbox backend (default: auto)")
     p.add_argument("--profile", action="append", choices=sorted(claude.PROFILES),
                    help="tool profile, repeatable (default: detected from project files)")
     p.add_argument("--unsafe-no-sandbox", action="store_true", help="run without any sandbox (not recommended)")
     p.set_defaults(func=cmd_run)
+
+    p = sub.add_parser("models", help="list the models available on the Evren gateway")
+    p.set_defaults(func=cmd_models)
 
     p = sub.add_parser("usage", help="token usage against the daily quota")
     p.set_defaults(func=cmd_usage)

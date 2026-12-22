@@ -33,7 +33,7 @@ Gereksinimler: Python 3.11+, git ve aşağıdaki sandıklardan biri:
 
 ```sh
 pipx install kapsul        # ya da: uv tool install kapsul  /  pip install --user kapsul
-kapsul init                # Evren belirtecinizi sorar
+kapsul init                # Evren belirtecinizi sorar, modeli listeden seçtirir
 kapsul doctor              # her şey yerinde mi?
 ```
 
@@ -66,6 +66,7 @@ Sık kullanılan seçenekler:
 | `--worktree YOL` | Var olan bir çalışma dizinini kullan. Korumalı dallarda (`main`, `master`, `dev`, `develop`) çalışmaz |
 | `--base origin/dev` | Yeni dalın başlangıç noktası |
 | `--max-turns 30` | Tur sınırı (varsayılan 60) |
+| `--model AD` | Yalnızca bu iş için başka bir model. Kullanılabilir modelleri `kapsul models` listeler |
 | `--profile go` | Araç profili. Verilmezse proje dosyalarından seçilir (go, node, python, rust, make) |
 | `--backend docker` | `auto`, `docker`, `podman`, `macos` |
 
@@ -95,7 +96,7 @@ Belirteç bu dosyada tutulmaz. `kapsul init` onu yalnızca sizin okuyabildiğini
 
 ## Evren ile ilgili notlar
 
-- Varsayılan model `deepseek-v4.1-flash`. Günlük kota 15 milyon belirteç ve her gün 03:00'te sıfırlanır. Kotaya girdi ve çıktı belirteçleri sayılır, önbellekten okunan girdi sayılmaz.
+- Geçitte birden fazla model var. `kapsul models` hepsini listeler ve varsayılanı `*` ile işaretler. Varsayılan modeli `kapsul init` ile değiştirebilirsiniz. Başlangıçtaki varsayılan `deepseek-v4.1-flash`. Günlük kota 15 milyon belirteç ve her gün 03:00'te sıfırlanır. Kotaya girdi ve çıktı belirteçleri sayılır, önbellekten okunan girdi sayılmaz.
 - Hesap başına aynı modelde en fazla 2 eşzamanlı istek gözlendi. kapsul bu yüzden aynı anda en fazla 2 iş çalıştırır (`max_concurrent`).
 - Yerel kayıt yaklaşık bir değerdir; esas sayaç geçidin kendisidir. `quota_threshold = 0.9` verirseniz kota %90'a ulaşınca yeni iş başlamaz.
 - İstemler ve yanıtlar geçitte işlenir. Geçidin içerik süzgeci güvenlikle ilgili istemleri reddedebilir. Maskelenmemiş hassas veriyi görev metnine koymayın.
