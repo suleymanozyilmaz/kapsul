@@ -1,0 +1,24 @@
+# Copy to your kapsul config file (see `kapsul doctor` for its location), or run `kapsul init`.
+# The Evren token is NOT stored here: kapsul init writes it to a separate, private credentials file,
+# or set EVREN_API_KEY in the environment.
+
+[evren]
+endpoint = "gateway.example.org:443"   # your Evren gateway, host:port
+model = "deepseek-v4.1-flash"
+daily_quota = 15000000                 # tokens/day, input + output (cache reads are not counted); 0 = unlimited
+quota_threshold = 0.0                  # 0 = no local cutoff; 0.9 = do not start a job at 90% of the daily quota
+quota_reset = "03:00"                  # local time the gateway resets the quota
+max_concurrent = 2                     # the gateway serves ~2 concurrent requests per account and model
+ca_file = ""                           # corporate CA bundle (PEM) if the gateway's TLS needs one
+
+[run]
+backend = "auto"                       # auto | docker | podman | macos | none
+max_turns = 60
+profiles = []                          # empty = detect (go, node, python, rust, make) from project files
+image = "kapsul-agent:latest"          # build your own FROM kapsul-agent:latest for extra toolchains
+memory = "4g"
+cpus = ""
+protected_branches = ["main", "master", "dev", "develop"]
+worktree_root = ""                     # default: <repo>.kapsul/ next to the repository
+extra_allowed_tools = []               # e.g. ["Bash(task:*)"]
+extra_disallowed_tools = []

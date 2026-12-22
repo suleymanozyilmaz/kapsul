@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+secrets/
+credentials
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
+.DS_Store

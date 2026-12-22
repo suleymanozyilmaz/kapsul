@@ -1,0 +1,159 @@
+;; kapsul -- macOS sandbox-exec (SBPL) profile for agent processes.
+;; Not run directly: kapsul/sandbox/macos.py computes the parameters (-D) and starts sandbox-exec.
+;; Rationale for every rule: docs/security.md
+;;
+;; Design: "allow by default + targeted denies" for reading/exec/mach, "deny by default + narrow allows" for
+;; writing and network. A fully closed read list breaks macOS system libraries, Go, Node and the Claude Code
+;; binary on every upgrade; the real risks (reading credentials, talking to the network, persistence) are closed.
+;; In SBPL the LAST matching rule wins, but rules for a more specific operation (file-read-data) beat rules for a
+;; general one (file-read*) regardless of order -- hence the paired file-read-data rules below.
+;;
+;; Parameters (all required, all real paths with symlinks resolved):
+;;   HOME WT WT_ROOT MAIN_REPO COMMON_GIT GITDIR BRANCH_REF BRANCH_LOG TMP GOCACHE NPMCACHE CA_FILE
+;;   PARENT1..PARENT6 KAPSUL_CONFIG KAPSUL_STATE
+
+(version 1)
+(allow default)
+
+;; ---------------------------------------------------------------------------------------------------------------
+;; NETWORK: deny everything; only loopback and unix sockets under TMP.
+;; SBPL accepts only "*" or "localhost" as a remote host, so a single gateway cannot be allowed here. Traffic to
+;; the Evren gateway goes through the filtering CONNECT proxy (kapsul/proxy.py) running OUTSIDE the sandbox on
+;; 127.0.0.1. DNS is resolved by the proxy; the mDNSResponder socket stays closed (no DNS tunnelling).
+;; ---------------------------------------------------------------------------------------------------------------
+(deny network*)
+(allow network-outbound (remote ip "localhost:*"))
+(allow network-bind     (local ip "localhost:*"))
+(allow network-inbound  (local ip "localhost:*"))
+(allow network-bind     (local unix-socket (subpath (param "TMP"))))
+(allow network-outbound (remote unix-socket (subpath (param "TMP"))))
+(allow network-inbound  (local unix-socket (subpath (param "TMP"))))
+
+;; ---------------------------------------------------------------------------------------------------------------
+;; READ DENIES
+;; ---------------------------------------------------------------------------------------------------------------
+;; .env, .env.* and secrets/ everywhere; .env.example stays readable.
+(deny file-read*
+  (regex #"/\.env$" #"/\.env\.[^/]*$" #"/secrets(/|$)"))
+(allow file-read*
+  (regex #"/\.env\.example$"))
+
+;; Credential stores in the operator's home, and kapsul's own config (Evren token) and usage log.
+(deny file-read*
+  (subpath (param "KAPSUL_CONFIG"))
+  (subpath (param "KAPSUL_STATE"))
+  (subpath (string-append (param "HOME") "/.ssh"))
+  (subpath (string-append (param "HOME") "/.claude"))
+  (subpath (string-append (param "HOME") "/.config/gh"))
+  (subpath (string-append (param "HOME") "/.config/glab-cli"))
+  (subpath (string-append (param "HOME") "/.config/gcloud"))
+  (subpath (string-append (param "HOME") "/.aws"))
+  (subpath (string-append (param "HOME") "/.azure"))
+  (subpath (string-append (param "HOME") "/.kube"))
+  (subpath (string-append (param "HOME") "/.gnupg"))
+  (subpath (string-append (param "HOME") "/.docker"))
+  (subpath (string-append (param "HOME") "/Library/Keychains"))
+  (subpath (string-append (param "HOME") "/Library/Cookies"))
+  (literal (string-append (param "HOME") "/.claude.json"))
+  (literal (string-append (param "HOME") "/.netrc"))
+  (literal (string-append (param "HOME") "/.npmrc"))
+  (literal (string-append (param "HOME") "/.pypirc"))
+  (literal (string-append (param "HOME") "/.git-credentials"))
+  (literal (string-append (param "HOME") "/.zsh_history"))
+  (literal (string-append (param "HOME") "/.bash_history")))
+
+;; Personal document areas, the main repository and sibling worktrees: content and listings closed, then only the
+;; agent's own worktree and the shared .git reopened. Only file-read-data is denied: metadata (stat) of parent
+;; directories must stay readable, git and Go lstat every path component.
+(deny file-read-data
+  (subpath (string-append (param "HOME") "/Desktop"))
+  (subpath (string-append (param "HOME") "/Documents"))
+  (subpath (string-append (param "HOME") "/Downloads")))
+(deny file-read-data
+  (subpath (param "MAIN_REPO"))
+  (subpath (param "WT_ROOT")))
+
+;; Parents of the worktree: only the directory itself (its listing), or getcwd() and path resolution fail.
+(allow file-read-data
+  (literal (param "PARENT1")) (literal (param "PARENT2")) (literal (param "PARENT3"))
+  (literal (param "PARENT4")) (literal (param "PARENT5")) (literal (param "PARENT6")))
+
+;; The agent's worktree and the shared git dir (hooks/config are write-protected below).
+(allow file-read-data
+  (subpath (param "WT"))
+  (subpath (param "COMMON_GIT")))
+;; Re-apply the secret denies inside the reopened areas (with file-read-data, which the allow above would beat).
+(deny file-read* file-read-data
+  (regex #"/\.env$" #"/\.env\.[^/]*$" #"/secrets(/|$)"))
+(allow file-read* file-read-data
+  (regex #"/\.env\.example$"))
+
+;; Corporate CA bundle for the gateway's TLS, if configured: just that one file.
+(allow file-read* (literal (param "CA_FILE")))
+
+;; ---------------------------------------------------------------------------------------------------------------
+;; WRITE: deny everything; allow only the following.
+;; ---------------------------------------------------------------------------------------------------------------
+(deny file-write*)
+(allow file-write*
+  (subpath (param "WT"))
+  (subpath (param "TMP"))                   ; TMPDIR, incl. the per-run Claude Code config dir
+  (subpath (param "GOCACHE"))               ; agent-only Go build cache
+  (subpath (param "NPMCACHE"))              ; agent-only npm cache
+  (subpath (param "GITDIR"))                ; this worktree's git dir (index, HEAD)
+  (subpath (string-append (param "COMMON_GIT") "/objects"))
+  (literal (param "BRANCH_REF"))            ; only the agent's own branch ref
+  (literal (string-append (param "BRANCH_REF") ".lock"))
+  (literal (param "BRANCH_LOG"))
+  (literal "/dev/null") (literal "/dev/tty") (literal "/dev/dtracehelper")
+  (regex #"^/dev/fd/[0-9]+$" #"^/dev/ttys[0-9]+$"))
+;; Traps: git hooks and config would later run OUTSIDE the sandbox when the operator uses git.
+(deny file-write*
+  (subpath (string-append (param "GITDIR") "/hooks"))
+  (regex #"^.*/\.git/(hooks|config|config\.worktree)(/|$)")
+  (subpath (string-append (param "COMMON_GIT") "/hooks"))
+  (literal (string-append (param "COMMON_GIT") "/config"))
+  (literal (string-append (param "GITDIR") "/config"))
+  (literal (string-append (param "COMMON_GIT") "/config.worktree"))
+  (literal (string-append (param "GITDIR") "/config.worktree"))
+  ;; The worktree's .git pointer and commondir/gitdir: redirecting them to a fake git dir with core.fsmonitor or
+  ;; core.hooksPath would run code at the operator's next git command. file-write* covers delete and rename.
+  (literal (string-append (param "WT") "/.git"))
+  (literal (string-append (param "GITDIR") "/commondir"))
+  (literal (string-append (param "GITDIR") "/gitdir")))
+
+;; Secret names cannot be written, renamed (source or target), deleted or linked: `mv .env x; cat x` would
+;; bypass the read deny. .env.example may change, inside the worktree only.
+(deny file-write* file-link
+  (regex #"/\.env$" #"/\.env\.[^/]*$" #"/secrets(/|$)"))
+(allow file-write* file-link
+  (require-all (regex #"/\.env\.example$") (subpath (param "WT"))))
+
+;; ---------------------------------------------------------------------------------------------------------------
+;; ESCAPES: system services and tools that start work outside the sandbox.
+;; ---------------------------------------------------------------------------------------------------------------
+(deny process-exec
+  (literal "/usr/bin/open")
+  (literal "/usr/bin/osascript")
+  (literal "/bin/launchctl")
+  (literal "/usr/bin/crontab")
+  (literal "/usr/bin/at")
+  (literal "/usr/bin/security")
+  (literal "/usr/bin/ssh") (literal "/usr/bin/scp") (literal "/usr/bin/sftp")
+  (literal "/usr/bin/ssh-add") (literal "/usr/bin/ssh-agent"))
+;; Other processes of the same user: no environment/arguments (process-info and the kern.proc sysctls, both are
+;; needed), no signals, no task ports. "others" means outside the sandbox's own session (kapsul uses setsid).
+(deny process-info* (target others))
+(deny sysctl-read (sysctl-name-prefix "kern.proc"))
+(deny signal (target others))
+(allow signal (target self))
+(allow signal (target children))
+(allow signal (target same-sandbox))
+(deny mach-priv-task-port (target others))
+(deny mach-task-name (target others))
+
+(deny mach-lookup
+  (global-name "com.apple.coreservices.launchservicesd")
+  (global-name "com.apple.coreservices.appleevents")
+  (global-name "com.apple.SecurityServer")
+  (global-name "com.apple.securityd.xpc"))
