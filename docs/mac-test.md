@@ -228,7 +228,12 @@ Beklenen: çıktının ilk satırında `model MODEL_ADI` yazar ve iş S1 gibi bi
 kapsul usage
 ```
 
-Beklenen: s1–s7 işleri belirteç sayılarıyla birlikte listelenir.
+Beklenen: önce `Evren platform (live):` başlığı altında platformun canlı sayıları çıkar (bugünkü kullanım / günlük limit, kalan, sıfırlanma saati yerel saatle, 5 dakikalık pencere, eşzamanlı istek sınırı, kalan kredi). Bu sayılar platform panelindekilerle aynı olmalı. Altında s1–s7 işleri kapsul'un kendi kaydından listelenir.
+
+```sh
+kapsul usage --offline      # platforma sormadan, yalnızca yerel kayıt
+kapsul doctor --network     # "token accepted, quota" satırı ok olmalı
+```
 
 ---
 

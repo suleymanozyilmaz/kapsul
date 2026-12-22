@@ -5,7 +5,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from kapsul import claude, config as config_mod, gitinfo, paths, quota
+from kapsul import claude, config as config_mod, gitinfo, paths, quota, evren
 from kapsul.sandbox import RunSpec, choose, process
 
 JOB_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
@@ -106,8 +106,19 @@ def run(job: Job, cfg, log=print, err=lambda m: print(m, file=sys.stderr), repor
 
     day = quota.quota_day(cfg.quota_reset)
     used = quota.used_on(day)
-    if quota.over_threshold(used, cfg.daily_quota, cfg.quota_threshold):
-        raise JobError(f"local quota threshold reached ({used:,} / {cfg.daily_quota:,} tokens today); job not started", 3)
+    if cfg.quota_threshold:
+        live = None
+        try:   # the platform's counter is authoritative; kapsul's own log is the fallback
+            live = evren.get_quota(cfg.base_url, token, cfg.ca_file, timeout=8)
+        except evren.GatewayError:
+            pass
+        if live and live["daily_used"] is not None:
+            if quota.over_threshold(live["daily_used"], live["daily_limit"], cfg.quota_threshold):
+                raise JobError(f"quota threshold reached on the Evren platform ({live['daily_used']:,} / "
+                               f"{live['daily_limit']:,} tokens today); job not started", 3)
+        elif quota.over_threshold(used, cfg.daily_quota, cfg.quota_threshold):
+            raise JobError(f"local quota threshold reached ({used:,} / {cfg.daily_quota:,} tokens today); "
+                           "job not started", 3)
 
     backend = pick_backend(job.backend or cfg.backend, job.unsafe, err)
 

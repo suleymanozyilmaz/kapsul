@@ -76,8 +76,19 @@ def cmd_init(args):
         cfg.model = choose_model(cfg, token or config_mod.load_token())
     if args.daily_quota is not None:
         cfg.daily_quota = args.daily_quota
-    elif sys.stdin.isatty() and not args.token_stdin:
-        cfg.daily_quota = ask_quota(cfg.daily_quota)
+    else:
+        live = None
+        if token or config_mod.load_token():
+            try:
+                live = evren.get_quota(cfg.base_url, token or config_mod.load_token(), cfg.ca_file, timeout=8)
+            except evren.GatewayError:
+                pass
+        if live:
+            cfg.daily_quota = live["daily_limit"]
+            _out(f"kapsul: daily limit from the Evren platform: {cfg.daily_quota:,} tokens "
+                 f"({live['daily_remaining'] or 0:,} left today)")
+        elif sys.stdin.isatty() and not args.token_stdin:
+            cfg.daily_quota = ask_quota(cfg.daily_quota)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(config_mod.dump(cfg), encoding="utf-8")
     if token:
@@ -268,6 +279,19 @@ def cmd_usage(args):
     cfg = config_mod.load()
     day = quota.quota_day(cfg.quota_reset)
     used = quota.used_on(day)
+    token = None if args.offline else config_mod.load_token()
+    if token:
+        try:
+            q = evren.get_quota(cfg.base_url, token, cfg.ca_file, timeout=8)
+        except evren.GatewayError as e:
+            print(f"Evren platform: quota not available ({e}); showing kapsul's own log\n")
+        else:
+            print("Evren platform (live):")
+            for line in evren.describe_quota(q):
+                print(f"  {line}")
+            print(f"\nkapsul's own log, quota day {day}: {used:,} tokens counted")
+            _print_jobs(day)
+            return 0
     if cfg.daily_quota:
         print(f"Quota day {day} (resets at {cfg.quota_reset}): {used:,} / {cfg.daily_quota:,} tokens counted")
     else:
@@ -276,6 +300,12 @@ def cmd_usage(args):
     if cfg.daily_quota:
         print(f"  {used / cfg.daily_quota:.1%} used" + (
             f"; local cutoff at {cfg.quota_threshold:.0%}" if cfg.quota_threshold else "; no local cutoff"))
+    _print_jobs(day)
+    print(f"\nlog: {paths.usage_log()}  (approximate; the gateway's own counter is authoritative)")
+    return 0
+
+
+def _print_jobs(day):
     jobs = quota.jobs_on(day)
     if jobs:
         print(f"\n{'time':19}  {'job':24} {'counted':>10} {'cache read':>12} {'turns':>5}")
@@ -283,11 +313,9 @@ def cmd_usage(args):
             print(f"{str(r.get('time', ''))[:19]:19}  {str(r.get('job', ''))[:24]:24} {int(r.get('counted') or 0):>10,} "
                   f"{int(r.get('cache_read_tokens') or 0):>12,} {str(r.get('turns') or '-'):>5}"
                   + ("  error" if r.get("error") else ""))
-    running = quota.Slot(cfg.max_concurrent, "").holders()
+    running = quota.Slot(config_mod.load().max_concurrent, "").holders()
     if running:
         print("\nrunning: " + ", ".join(h.get("job", "?") for h in running))
-    print(f"\nlog: {paths.usage_log()}  (approximate; the gateway's own counter is authoritative)")
-    return 0
 
 
 # --- models --------------------------------------------------------------------------------------------------------
@@ -344,6 +372,12 @@ def cmd_doctor(args):
             line(True, "gateway reachable (TCP)", cfg.endpoint)
         except OSError as e:
             line(False, "gateway reachable (TCP)", str(e))
+        if config_mod.load_token():
+            try:
+                q = evren.get_quota(cfg.base_url, config_mod.load_token(), cfg.ca_file, timeout=8)
+                line(True, "token accepted, quota", evren.describe_quota(q)[0])
+            except evren.GatewayError as e:
+                line(False, "token accepted, quota", str(e))
     print("sandboxes:")
     for engine in ("docker", "podman"):
         ok, why = engine_running(engine)
@@ -404,7 +438,7 @@ def parser():
     p.add_argument("--model", help=f"model, skips the menu (default {config_mod.DEFAULT_MODEL}; see `kapsul models`)")
     p.add_argument("--ca-file", help="corporate CA bundle for the gateway's TLS")
     p.add_argument("--daily-quota", type=int, metavar="N",
-                   help="your daily token limit as the Evren platform shows it (0 = not set); skips the question")
+                   help="daily token limit (default: read from the platform's /v1/quota, else asked)")
     p.add_argument("--token-stdin", action="store_true", help="read the token from stdin (for scripts)")
     p.add_argument("--force", action="store_true", help="replace an existing token")
     p.set_defaults(func=cmd_init)
@@ -467,7 +501,8 @@ def parser():
     p = sub.add_parser("models", help="list the models available on the Evren gateway")
     p.set_defaults(func=cmd_models)
 
-    p = sub.add_parser("usage", help="token usage against the daily quota")
+    p = sub.add_parser("usage", help="live quota from the Evren platform, plus kapsul's own job log")
+    p.add_argument("--offline", action="store_true", help="do not ask the platform; local log only")
     p.set_defaults(func=cmd_usage)
 
     p = sub.add_parser("doctor", help="check the installation")

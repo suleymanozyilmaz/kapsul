@@ -116,7 +116,7 @@ The token is never stored in that file. `kapsul init` writes it to a separate `c
 
 ## Evren notes
 
-- The gateway offers several models. `kapsul models` lists them and marks the default with `*`; change it with `kapsul init`. The initial default is `deepseek-v4.1-flash`. The daily token limit differs per account and can change: enter the one the Evren platform shows during `kapsul init`, or pass `kapsul init --daily-quota 25000000`. The quota day resets at 03:00; input and output tokens count, cache reads do not. kapsul's count is approximate; the platform's counter is authoritative.
+- The gateway offers several models. `kapsul models` lists them and marks the default with `*`; change it with `kapsul init`. The initial default is `deepseek-v4.1-flash`. The daily token limit differs per account and can change, so kapsul does not hard-code it: it reads the platform's `/v1/quota`. `kapsul usage` shows today's usage, what is left, the reset time, the 5-minute window, the concurrency limit and remaining credits, live. `kapsul init` takes the limit from there too and asks only if the platform does not answer (`--daily-quota N` also works). With `quota_threshold` set, every job checks the platform's counter before it starts.
 - The gateway was seen to serve at most 2 concurrent requests per account and model, so kapsul runs at most 2 jobs at a time (`max_concurrent`).
 - The local log is approximate; the gateway's own counter is authoritative. With `quota_threshold = 0.9`, no new job starts once 90% of the quota is used.
 - The gateway processes prompts and responses, and its content filter may refuse security-related prompts. Do not put unmasked sensitive data in tasks.

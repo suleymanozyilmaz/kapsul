@@ -11,8 +11,9 @@ First open-source release, based on the private `evren-ajan` scripts.
 - Automatic worktree + branch per job; protected-branch guard; git integrity check after each run.
 - Tool profiles detected from the project (go, node, python, rust, make).
 - Local usage log, daily quota threshold, concurrency limit.
-- The daily limit is no longer fixed at 15M: `kapsul init` asks for the one the Evren platform shows
-  (`--daily-quota N`); `--redo` starts a task over; the review package lists the reviewer's feedback.
+- Live quota from the Evren platform (`/v1/quota`): `kapsul usage` (`--offline` for the local log),
+  `kapsul doctor --network`, the pre-start threshold check and `kapsul init` use it. The daily limit is no
+  longer fixed at 15M; `--redo` starts a task over; the review package lists the reviewer's feedback.
 - Backlog mode: `kapsul tasks`, `kapsul queue`, `kapsul review` (show/approve/reject/done/drop) with label
   routing, priority labels, in-sandbox checks, retry with the failure output, escalation, draft PRs; GitHub
   Issues or local markdown as the source; `/kapsul` Claude Code skill (`kapsul skill install`).
