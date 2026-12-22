@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 432" width="960" height="432" role="img" aria-label="kapsul flow">
+  <title>kapsul: 50 issues → Label rules → Evren (sandbox) → Review package → Claude → draft PR</title>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" class="ahead"/>
+    </marker>
+    <marker id="ahc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#D97757"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; fill: #1F2328; font-size: 14px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 12.5px; }
+    .small { font-size: 12px; }
+    .muted { fill: #59636E; font-size: 12px; }
+    .title { font-weight: 600; font-size: 14.5px; }
+    .card { fill: #F6F8FA; stroke: #D0D7DE; }
+    .box { fill: #FFFFFF; stroke: #D0D7DE; }
+    .ok { fill: #1A7F37; fill-opacity: .12; stroke: #1A7F37; stroke-opacity: .6; }
+    .oktext { fill: #1A7F37; font-size: 11.5px; font-weight: 600; }
+    .line { fill: none; stroke: #8C959F; stroke-width: 2; }
+    .ahead { fill: #8C959F; }
+    .capsule { fill: #6E56CF; fill-opacity: .06; stroke: #6E56CF; stroke-width: 2; stroke-dasharray: 7 6; }
+    .flow { stroke-dasharray: 6 7; animation: march 1.2s linear infinite; }
+    .cflow { fill: none; stroke: #D97757; stroke-width: 2; stroke-dasharray: 6 7; animation: march 1.2s linear infinite; }
+    @keyframes march { to { stroke-dashoffset: -26 } }
+    .job { animation: pulse 3.6s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .72 } }
+    .spin { animation: spin 24s linear infinite; transform-origin: 882px 196px; }
+    @keyframes spin { to { transform: rotate(360deg) } }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #E6EDF3; }
+      .muted { fill: #9198A1; }
+      .card { fill: #161B22; stroke: #30363D; }
+      .box { fill: #0D1117; stroke: #30363D; }
+      .ok { fill: #3FB950; stroke: #3FB950; fill-opacity: .14; }
+      .oktext { fill: #3FB950; }
+      .line { stroke: #6E7681; }
+      .ahead { fill: #6E7681; }
+      .capsule { stroke: #9D8CF5; fill: #9D8CF5; fill-opacity: .07; }
+    }
+    @media (prefers-reduced-motion: reduce) { .flow, .cflow, .job, .spin { animation: none } }
+  </style>
+
+  <!-- bypass: tasks routed to Claude -->
+  <path d="M275 150 C275 60, 420 52, 600 52 S 882 70, 882 150" class="cflow" marker-end="url(#ahc)"/>
+  <text x="600" y="42" text-anchor="middle" class="muted">security / architecture → Claude does it itself</text>
+
+  <!-- 1 issues -->
+  <rect x="34" y="166" width="118" height="92" rx="10" class="card"/>
+  <rect x="27" y="173" width="118" height="92" rx="10" class="card"/>
+  <rect x="20" y="180" width="118" height="92" rx="10" class="box"/>
+  <text x="79" y="220" text-anchor="middle" class="title">50 issues</text>
+  <text x="79" y="242" text-anchor="middle" class="muted">GitHub · tasks.md</text>
+  <path d="M146 226 L186 226" class="line flow" marker-end="url(#ah)"/>
+
+  <!-- 2 routing -->
+  <rect x="190" y="118" width="170" height="210" rx="12" class="box"/>
+  <text x="275" y="146" text-anchor="middle" class="title">Label rules</text>
+  <rect x="200" y="162" width="150" height="28" rx="14" fill="#6E56CF" fill-opacity=".14" stroke="#6E56CF" stroke-opacity=".7"/><text x="275" y="181" text-anchor="middle" class="mono small">bug → deepseek</text><rect x="200" y="202" width="150" height="28" rx="14" fill="#6E56CF" fill-opacity=".14" stroke="#6E56CF" stroke-opacity=".7"/><text x="275" y="221" text-anchor="middle" class="mono small">feature → glm</text><rect x="200" y="242" width="150" height="28" rx="14" fill="#D97757" fill-opacity=".14" stroke="#D97757" stroke-opacity=".7"/><text x="275" y="261" text-anchor="middle" class="mono small">security → Claude</text>
+  <text x="275" y="300" text-anchor="middle" class="muted">p0 › p1 › p2 …</text>
+  <path d="M360 223 L398 223" class="line flow" marker-end="url(#ah)"/>
+
+  <!-- 3 sandbox capsule -->
+  <rect x="402" y="96" width="226" height="254" rx="34" class="capsule"/>
+  <g transform="translate(424 116)">
+    <rect x="0" y="6" width="14" height="11" rx="2" fill="#6E56CF"/>
+    <path d="M3 6 V3 a4 4 0 0 1 8 0 V6" fill="none" stroke="#6E56CF" stroke-width="2"/>
+  </g>
+  <text x="446" y="129" class="title">Evren · sandbox</text>
+  
+    <g class="job" style="animation-delay:0.0s">
+      <rect x="416" y="150" width="198" height="34" rx="17" class="card"/>
+      <circle cx="434" cy="167" r="6" fill="#6E56CF"/>
+      <text x="447" y="172" class="mono">#7  deepseek</text>
+      <rect x="548" y="157" width="56" height="20" rx="10" class="ok"/>
+      <text x="576" y="171" text-anchor="middle" class="oktext">test ✓</text>
+    </g>
+    <g class="job" style="animation-delay:0.6s">
+      <rect x="416" y="196" width="198" height="34" rx="17" class="card"/>
+      <circle cx="434" cy="213" r="6" fill="#6E56CF"/>
+      <text x="447" y="218" class="mono">#9  glm</text>
+      <rect x="548" y="203" width="56" height="20" rx="10" class="ok"/>
+      <text x="576" y="217" text-anchor="middle" class="oktext">test ✓</text>
+    </g>
+    <g class="job" style="animation-delay:1.2s">
+      <rect x="416" y="242" width="198" height="34" rx="17" class="card"/>
+      <circle cx="434" cy="259" r="6" fill="#6E56CF"/>
+      <text x="447" y="264" class="mono">#12  deepseek</text>
+      <rect x="548" y="249" width="56" height="20" rx="10" class="ok"/>
+      <text x="576" y="263" text-anchor="middle" class="oktext">test ✓</text>
+    </g>
+  <text x="515" y="306" text-anchor="middle" class="muted">network: Evren only · .env hidden</text>
+  <text x="515" y="326" text-anchor="middle" class="muted">failing test → retry with the output</text>
+  <path d="M628 223 L662 223" class="line flow" marker-end="url(#ah)"/>
+
+  <!-- 4 review package -->
+  <rect x="666" y="140" width="132" height="166" rx="10" class="box"/>
+  <text x="732" y="166" text-anchor="middle" class="title">Review package</text>
+  <g class="mono small">
+    <text x="682" y="194">· task</text>
+    <text x="682" y="218">· agent report</text>
+    <text x="682" y="242">· test result</text>
+    <text x="682" y="266">· diff</text>
+  </g>
+  <path d="M798 210 L838 202" class="line flow" marker-end="url(#ah)"/>
+
+  <!-- 5 Claude -->
+  <circle cx="882" cy="196" r="40" fill="#D97757" fill-opacity=".14" stroke="#D97757" stroke-width="2"/>
+  <g class="spin" fill="#D97757">
+    <path d="M882 172 L885 192 L905 196 L885 200 L882 220 L879 200 L859 196 L879 192 Z"/>
+  </g>
+  <text x="882" y="258" text-anchor="middle" class="title">Claude</text>
+  <text x="882" y="276" text-anchor="middle" class="muted">reviews</text>
+
+  <!-- 6 draft PR -->
+  <path d="M882 284 L882 318" class="line flow" marker-end="url(#ah)"/>
+  <rect x="832" y="322" width="100" height="34" rx="17" class="ok"/>
+  <text x="882" y="344" text-anchor="middle" class="oktext" style="font-size:13px">draft PR</text>
+
+  <!-- reject loop back into the sandbox -->
+  <path d="M850 222 C 820 300, 780 392, 640 392 L 560 392 C 530 392, 515 380, 515 354" class="cflow" marker-end="url(#ahc)"/>
+  <text x="690" y="412" text-anchor="middle" class="muted">reject -m · one more round with feedback</text>
+</svg>

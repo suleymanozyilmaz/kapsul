@@ -1,8 +1,15 @@
-# kapsul
+<p align="center">
+  <img src="docs/assets/hero.svg" width="880" alt="kapsul: Rutin kodlama işlerini Evren'deki modellere yaptırın, Claude'a yalnızca kontrol ettirin. Hepsi yalıtılmış bir sandıkta.">
+</p>
 
-**Rutin kodlama işlerini Evren'deki modellere yaptırın, Claude'a yalnızca kontrol ettirin. Hepsi yalıtılmış bir sandıkta.**
+<p align="center">
+  <a href="https://github.com/suleymanozyilmaz/kapsul/actions/workflows/ci.yml"><img src="https://github.com/suleymanozyilmaz/kapsul/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/python-3.11%2B-3776AB" alt="Python 3.11+">
+  <img src="https://img.shields.io/badge/platform-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-6E56CF" alt="Linux · macOS · Windows">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-D97757" alt="MIT"></a>
+</p>
 
-[English](README.en.md) · [Güvenlik modeli](docs/guvenlik.md) · [Katkı](CONTRIBUTING.md)
+<p align="center"><a href="README.en.md">English</a> · <a href="docs/guvenlik.md">Güvenlik modeli</a> · <a href="CONTRIBUTING.md">Katkı</a></p>
 
 > **Resmî değildir.** kapsul bağımsız bir açık kaynak projesidir; Evren Platformu'yla ya da onu işletenlerle bir bağlantısı yoktur. **Kendi Evren LLM API anahtarınızla** çalışır; bütün kullanım sizin hesabınıza ve platformun kullanım koşullarına tabidir.
 
@@ -10,14 +17,9 @@
 
 Claude Code ile çalışırken belirteçlerin çoğu rutin işlere gider: küçük hata düzeltmeleri, basit özellikler, test güncellemeleri. kapsul bu işleri [Evren LLM geçidindeki](https://evren.ssyz.org.tr) modellere (ör. `deepseek-v4.1-flash`) devreder. Claude'a yalnızca iki iş bırakır: zor işleri yapmak ve sonuçları kısa bir inceleme paketinden kontrol etmek.
 
-```text
-50 issue
-  ├─ etiket kuralları:  bug → deepseek · feature → glm · security/architecture → Claude
-  ├─ Evren modelleri işleri sandıkta yapar  (her biri kendi dalında, aynı anda birkaç tane)
-  ├─ testler sandıkta koşar; geçmezse model hata çıktısıyla bir tur daha dener
-  ├─ Claude yalnızca inceleme paketini okur:  görev + ajan raporu + test sonucu + diff
-  └─ onaylanan iş → taslak PR   ·   beğenilmeyen iş → geri bildirimle Evren'e bir tur daha
-```
+<p align="center">
+  <img src="docs/assets/flow.svg" width="900" alt="Akış: 50 issue → etiket kuralları (bug → deepseek, feature → glm, security → Claude) → Evren modelleri işleri sandıkta yapar ve test eder → inceleme paketi (görev, ajan raporu, test sonucu, diff) → Claude inceler → taslak PR. Beğenilmeyen iş geri bildirimle sandığa döner; security/architecture işlerini Claude kendisi yapar.">
+</p>
 
 Bu sırada ajan güvenli bir sandıkta çalışır. Yalnızca kendi git çalışma dizinine yazabilir. Ağda yalnızca Evren geçidine ulaşabilir. `.env`, `~/.ssh` gibi kimlik bilgilerini göremez ve git kancası yerleştiremez.
 
@@ -66,6 +68,8 @@ kapsul doctor --network    # her şey yerinde mi, anahtar geçerli mi?
 Konteyner imajı (`kapsul-agent`) ilk çalıştırmada yerelde kendiliğinden oluşturulur. İçinde Claude Code, git, python3 ve make bulunur. İsterseniz önceden `kapsul image build` ile de oluşturabilirsiniz.
 
 ## İş listesi: Evren'e devret, Claude'a kontrol ettir
+
+<p align="center"><img src="docs/assets/terminal.svg" width="760" alt="Örnek oturum: kapsul tasks github, kapsul queue github ve kapsul review approve komutlarının çıktısı"></p>
 
 ```sh
 kapsul tasks github            # plan: her görevin önceliği (etiketten) ve modeli (kuraldan)

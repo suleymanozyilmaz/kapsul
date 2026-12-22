@@ -1,8 +1,15 @@
-# kapsul
+<p align="center">
+  <img src="docs/assets/hero.en.svg" width="880" alt="kapsul: Have Evren's models do the routine coding work, let Claude only review it. All inside an isolated sandbox.">
+</p>
 
-**Have Evren's models do the routine coding work and let Claude only review it. All inside an isolated sandbox.**
+<p align="center">
+  <a href="https://github.com/suleymanozyilmaz/kapsul/actions/workflows/ci.yml"><img src="https://github.com/suleymanozyilmaz/kapsul/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/python-3.11%2B-3776AB" alt="Python 3.11+">
+  <img src="https://img.shields.io/badge/platform-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-6E56CF" alt="Linux · macOS · Windows">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-D97757" alt="MIT"></a>
+</p>
 
-[Türkçe](README.md) · [Security model](docs/security.md) · [Contributing](CONTRIBUTING.md)
+<p align="center"><a href="README.md">Türkçe</a> · <a href="docs/security.md">Security model</a> · <a href="CONTRIBUTING.md">Contributing</a></p>
 
 > **Unofficial.** kapsul is an independent open-source project, not affiliated with the Evren Platform or its
 > operators. It works with **your own Evren LLM API key**; all usage counts against your account and is subject to
@@ -15,14 +22,9 @@ updates. kapsul hands that work to models on the [Evren LLM gateway](https://evr
 `deepseek-v4.1-flash`). Claude is left with two jobs: the hard tasks, and reviewing results from a short review
 package.
 
-```text
-50 issues
-  ├─ label rules:  bug → deepseek · feature → glm · security/architecture → Claude
-  ├─ Evren models do the work in the sandbox  (each on its own branch, several at a time)
-  ├─ tests run in the sandbox; on failure the model gets another round with the failure output
-  ├─ Claude reads only the review package:  task + agent report + test result + diff
-  └─ approved → draft PR   ·   not good enough → one more Evren round with feedback
-```
+<p align="center">
+  <img src="docs/assets/flow.en.svg" width="900" alt="Flow: 50 issues → label rules (bug → deepseek, feature → glm, security → Claude) → Evren models do and test the work in the sandbox → review package (task, agent report, test result, diff) → Claude reviews → draft PR. Rejected work goes back to the sandbox with feedback; Claude does security/architecture tasks itself.">
+</p>
 
 Meanwhile the agent runs in a sandbox. It can write only to its own git worktree. On the network it can reach
 only the Evren gateway. It cannot see credentials such as `.env` or `~/.ssh`, and it cannot plant git hooks.
@@ -79,6 +81,8 @@ The container image (`kapsul-agent`) is built locally on first use. It contains 
 make. You can build it ahead of time with `kapsul image build`.
 
 ## Backlog: delegate to Evren, review with Claude
+
+<p align="center"><img src="docs/assets/terminal.svg" width="760" alt="Example session: output of kapsul tasks github, kapsul queue github and kapsul review approve"></p>
 
 ```sh
 kapsul tasks github            # plan: each task's priority (from labels) and model (from rules)
