@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kapsul"
 version = "0.1.0"
-description = "Run Claude Code agents through the Evren LLM gateway inside a sandbox (Docker/Podman or macOS sandbox-exec)."
+description = "Delegate routine coding tasks to Evren LLM gateway models in a sandbox and let Claude only review them (unofficial)."
 readme = "README.en.md"
 license = "MIT"
 license-files = ["LICENSE"]

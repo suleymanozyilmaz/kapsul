@@ -4,6 +4,8 @@
 
 [English](README.en.md) · [Güvenlik modeli](docs/guvenlik.md) · [Katkı](CONTRIBUTING.md)
 
+> **Resmî değildir.** kapsul bağımsız bir açık kaynak projesidir; Evren Platformu'yla ya da onu işletenlerle bir bağlantısı yoktur. **Kendi Evren LLM API anahtarınızla** çalışır; bütün kullanım sizin hesabınıza ve platformun kullanım koşullarına tabidir.
+
 ## Ne işe yarar?
 
 Claude Code ile çalışırken belirteçlerin çoğu rutin işlere gider: küçük hata düzeltmeleri, basit özellikler, test güncellemeleri. kapsul bu işleri [Evren LLM geçidindeki](https://evren.ssyz.org.tr) modellere (ör. `deepseek-v4.1-flash`) devreder. Claude'a yalnızca iki iş bırakır: zor işleri yapmak ve sonuçları kısa bir inceleme paketinden kontrol etmek.
@@ -42,7 +44,7 @@ kapsul run gorev.md
 
 Gereksinimler:
 - Python 3.11+ ve git
-- Bir Evren hesabı ve API anahtarı
+- Bir Evren hesabı ve LLM API anahtarı (Evren panelinden alınır)
 - Aşağıdaki sandıklardan biri:
 
 | Sistem | Sandık |

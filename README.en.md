@@ -4,6 +4,10 @@
 
 [Türkçe](README.md) · [Security model](docs/security.md) · [Contributing](CONTRIBUTING.md)
 
+> **Unofficial.** kapsul is an independent open-source project, not affiliated with the Evren Platform or its
+> operators. It works with **your own Evren LLM API key**; all usage counts against your account and is subject to
+> the platform's terms.
+
 ## What it is for
 
 When you work with Claude Code, most tokens go to routine work: small bug fixes, simple features, test
@@ -51,7 +55,7 @@ kapsul run task.md
 
 Requirements:
 - Python 3.11+ and git
-- An Evren account and API key
+- An Evren account and an LLM API key (from the Evren panel)
 - One of these sandboxes:
 
 | System | Sandbox |
