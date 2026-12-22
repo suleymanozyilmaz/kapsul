@@ -49,8 +49,8 @@ def engine_running(engine: str) -> tuple[bool, str]:
     if not exe:
         return False, f"{engine} is not installed"
     try:
-        r = subprocess.run([exe, "info", "--format", "{{.ServerVersion}}" if engine == "docker" else "{{.Version.Version}}"],
-                           capture_output=True, text=True, timeout=20)
+        fmt = "{{.ServerVersion}} {{.OSType}}" if engine == "docker" else "{{.Version.Version}} {{.Host.OS}}"
+        r = subprocess.run([exe, "info", "--format", fmt], capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.TimeoutExpired) as e:
         return False, f"{engine} did not answer: {e}"
     if r.returncode != 0:
@@ -58,7 +58,11 @@ def engine_running(engine: str) -> tuple[bool, str]:
         detail = msg[-1][:160] if msg else "no output"
         hint = " - start Docker Desktop" if engine == "docker" and sys.platform in ("win32", "darwin") else ""
         return False, f"{engine} is installed but not running{hint} ({detail})"
-    return True, r.stdout.strip()
+    version, _, os_type = r.stdout.strip().partition(" ")
+    if os_type and os_type != "linux":
+        return False, (f"{engine} runs {os_type} containers; kapsul needs Linux containers "
+                       "(Docker Desktop: \"Switch to Linux containers\")")
+    return True, version
 
 
 def macos_available() -> tuple[bool, str]:

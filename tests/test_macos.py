@@ -119,6 +119,8 @@ class EscapeTests(IsolatedTest):
             self.assertNotIn(bad, out)
 
     def test_git_commit_on_own_branch(self):
+        # As in a real project, .env is git-ignored: git then never needs to stat the (unreadable) secret.
+        (self.lay.worktree / ".gitignore").write_text(".env\n")
         out = self.sh("git add -A . && git -c user.name=a -c user.email=a@b.c commit -q -m sbx && echo COMMITTED")
         self.assertIn("COMMITTED", out)
         self.assertEqual(git(self.lay.worktree, "log", "-1", "--format=%s"), "sbx")
