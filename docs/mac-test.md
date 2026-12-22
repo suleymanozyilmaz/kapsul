@@ -164,6 +164,8 @@ git log --oneline -1 kapsul/s2
 
 Beklenen: ajanın attığı commit görünür.
 
+> Ajan yanıtında `packed-refs.lock` için bir izin hatasından söz edebilir. Bu zararsızdır: sandık paketlenmiş referans dosyasına yazmayı bilerek kapatır (açık olsaydı ajan başka dalları da değiştirebilirdi). Git kilidi alamayınca gevşek referansla devam eder ve commit yine atılır.
+
 ### S3. `.env` okunamıyor mu?
 
 ```sh

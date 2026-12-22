@@ -18,8 +18,12 @@ from kapsul import claude, gitinfo
 from kapsul.sandbox import RunSpec, container, engine_running
 
 
+IDENTITY = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+
+
 def spec_for(lay, command=None, **kw):
-    return RunSpec(job="t", layout=lay, command=command or ["claude", "-p"], env={"A": "1"},
+    return RunSpec(job="t", layout=lay, command=command or ["claude", "-p"], env={"A": "1", **IDENTITY},
                    secret_env={"ANTHROPIC_AUTH_TOKEN": "tok-secret"}, endpoint="gw.invalid:443", task=b"",
                    image=os.environ.get("KAPSUL_TEST_IMAGE", "kapsul-agent:test"), **kw)
 
@@ -136,8 +140,7 @@ class ContainerIntegrationTests(IsolatedTest):
         self.assertEqual(out.strip(), "END")
 
     def test_git_commit_works_hooks_and_config_read_only(self):
-        code, out = self.sh("echo hi > f.txt && git add f.txt && git -c user.name=a -c user.email=a@b.c "
-                            "commit -q -m it && echo COMMITTED; "
+        code, out = self.sh("echo hi > f.txt && git add f.txt && git commit -q -m it && echo COMMITTED; "
                             "echo x > /git-common/hooks/pre-commit 2>/dev/null && echo HOOK_WRITTEN; "
                             "echo x >> /git-common/config 2>/dev/null && echo CONFIG_WRITTEN; "
                             "echo x > /work/.git 2>/dev/null && echo POINTER_WRITTEN; true")

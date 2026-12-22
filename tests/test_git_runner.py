@@ -103,6 +103,20 @@ class RunnerTests(IsolatedTest):
         recs = list(quota.records())
         self.assertEqual((recs[0]["job"], recs[0]["counted"], recs[0]["cache_read_tokens"]), ("j1", 120, 5000))
 
+    def test_git_identity_passed_to_sandbox(self):
+        git(self.repo, "config", "user.name", "Ayşe Test")
+        git(self.repo, "config", "user.email", "ayse@example.invalid")
+        b = FakeBackend()
+        self.assertEqual(self.run_job(b, job_id="id1"), 0)
+        self.assertEqual(b.spec.env["GIT_AUTHOR_NAME"], "Ayşe Test")
+        self.assertEqual(b.spec.env["GIT_COMMITTER_EMAIL"], "ayse@example.invalid")
+
+    def test_git_identity_fallback(self):
+        lay = gitinfo.layout(self.repo)
+        with mock.patch.object(gitinfo, "git", return_value=""):
+            ident = runner.git_identity(lay)
+        self.assertEqual((ident["GIT_AUTHOR_NAME"], ident["GIT_AUTHOR_EMAIL"]), runner.FALLBACK_IDENTITY)
+
     def test_refuses_protected_branch(self):
         with self.assertRaisesRegex(runner.JobError, "protected branch"):
             self.run_job(FakeBackend(), worktree=str(self.repo))

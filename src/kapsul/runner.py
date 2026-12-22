@@ -49,6 +49,19 @@ def prepare_worktree(job: Job, cfg) -> gitinfo.Layout:
     return gitinfo.add_worktree(repo.main_repo, path, f"kapsul/{job.job_id}", job.base)
 
 
+FALLBACK_IDENTITY = ("kapsul agent", "kapsul@localhost")
+
+
+def git_identity(lay: gitinfo.Layout):
+    """Author/committer for the agent's commits: the operator's git identity for this repository, read outside
+    the sandbox (the container sees no ~/.gitconfig), or a neutral fallback."""
+    name = gitinfo.git("config", "user.name", cwd=lay.worktree, check=False)
+    email = gitinfo.git("config", "user.email", cwd=lay.worktree, check=False)
+    if not (name and email):
+        name, email = FALLBACK_IDENTITY
+    return {"GIT_AUTHOR_NAME": name, "GIT_AUTHOR_EMAIL": email, "GIT_COMMITTER_NAME": name, "GIT_COMMITTER_EMAIL": email}
+
+
 def check_layout(lay: gitinfo.Layout, cfg):
     if lay.branch == "HEAD":
         raise JobError("the working tree is on a detached HEAD; the agent needs its own branch")
@@ -97,6 +110,7 @@ def run(job: Job, cfg, log=print, err=lambda m: print(m, file=sys.stderr)) -> in
 
     env = claude.environment(cfg.base_url, cfg.model)
     env.update(claude.profile_env(profiles, lay.worktree))
+    env.update(git_identity(lay))
     spec = RunSpec(job=job.job_id, layout=lay,
                    command=claude.command(turns, profiles, cfg.extra_allowed_tools, cfg.extra_disallowed_tools),
                    env=env, secret_env={"ANTHROPIC_AUTH_TOKEN": token}, endpoint=cfg.endpoint,
