@@ -13,6 +13,7 @@ from pathlib import Path
 
 from kapsul import paths
 
+DEFAULT_ENDPOINT = "evren-llmapi.ssyz.org.tr:443"
 DEFAULT_MODEL = "deepseek-v4.1-flash"
 DEFAULT_IMAGE = "kapsul-agent:latest"
 BACKENDS = ("auto", "docker", "podman", "macos", "none")
@@ -25,7 +26,7 @@ class ConfigError(Exception):
 @dataclass
 class Config:
     # [evren]
-    endpoint: str = ""                 # host:port of the Evren gateway, e.g. gateway.example.org:443
+    endpoint: str = DEFAULT_ENDPOINT   # host:port of the Evren gateway (Anthropic Messages API at /v1/messages)
     model: str = DEFAULT_MODEL
     daily_quota: int = 15_000_000      # tokens/day (input + output; cache reads not counted). 0 = unlimited
     quota_threshold: float = 0.0       # 0 = no local cutoff; 0.9 = refuse to start at 90% of daily_quota
@@ -134,13 +135,13 @@ def validate(cfg: Config):
         raise ConfigError("max_turns must be >= 1 and max_concurrent >= 0")
 
 
-def load_token(env=None) -> str:
+def load_token(env=None, credentials=True) -> str:
     env = os.environ if env is None else env
     for var in ("EVREN_API_KEY", "EVREN_API"):
         if env.get(var, "").strip():
             return env[var].strip()
     f = paths.credentials_file()
-    if f.exists():
+    if credentials and f.exists():
         for line in f.read_text(encoding="utf-8").splitlines():
             m = re.match(r"\s*(?:export\s+)?(EVREN_API_KEY|EVREN_API)\s*=\s*(.*)$", line)
             if m:

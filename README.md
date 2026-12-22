@@ -33,7 +33,7 @@ Gereksinimler: Python 3.11+, git ve aşağıdaki sandıklardan biri:
 
 ```sh
 pipx install kapsul        # ya da: uv tool install kapsul  /  pip install --user kapsul
-kapsul init                # Evren uç adresini ve belirtecinizi sorar
+kapsul init                # Evren belirtecinizi sorar
 kapsul doctor              # her şey yerinde mi?
 ```
 
@@ -85,7 +85,7 @@ Belirteç bu dosyada tutulmaz. `kapsul init` onu yalnızca sizin okuyabildiğini
 | Değişken | Anlamı |
 |---|---|
 | `EVREN_API_KEY` | Evren belirteci (eski adı `EVREN_API` de geçerli) |
-| `EVREN_ENDPOINT` | Geçit ucu, `ana-makine:port` biçiminde (eski adı `EVREN_UC` de geçerli) |
+| `EVREN_ENDPOINT` | Geçit ucu, `ana-makine:port` biçiminde. Varsayılanı `evren-llmapi.ssyz.org.tr:443` (eski adı `EVREN_UC` de geçerli) |
 | `EVREN_MODEL`, `EVREN_DAILY_QUOTA`, `EVREN_QUOTA_THRESHOLD` | Model ve kota ayarlarını ezer |
 | `KAPSUL_BACKEND`, `KAPSUL_IMAGE`, `KAPSUL_CA_FILE` | Sandık ayarlarını ezer |
 

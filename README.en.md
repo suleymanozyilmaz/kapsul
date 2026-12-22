@@ -33,7 +33,7 @@ Requirements: Python 3.11+, git, and one of these sandboxes:
 
 ```sh
 pipx install kapsul        # or: uv tool install kapsul  /  pip install --user kapsul
-kapsul init                # asks for the Evren endpoint and your token
+kapsul init                # asks for your Evren token
 kapsul doctor              # checks that everything is in place
 ```
 
@@ -78,7 +78,7 @@ The token is never stored in that file. `kapsul init` writes it to a separate `c
 | Variable | Meaning |
 |---|---|
 | `EVREN_API_KEY` | Evren token (legacy name `EVREN_API` also works) |
-| `EVREN_ENDPOINT` | gateway `host:port` (legacy name `EVREN_UC` also works) |
+| `EVREN_ENDPOINT` | gateway `host:port`, default `evren-llmapi.ssyz.org.tr:443` (legacy name `EVREN_UC` also works) |
 | `EVREN_MODEL`, `EVREN_DAILY_QUOTA`, `EVREN_QUOTA_THRESHOLD` | override the model and quota settings |
 | `KAPSUL_BACKEND`, `KAPSUL_IMAGE`, `KAPSUL_CA_FILE` | override the sandbox settings |
 

@@ -1,6 +1,7 @@
 """kapsul command line."""
 import argparse
 import getpass
+import os
 import shutil
 import socket
 import subprocess
@@ -32,10 +33,7 @@ def cmd_init(args):
         cfg = config_mod.load()
     except config_mod.ConfigError:
         cfg = config_mod.Config()
-    endpoint = args.endpoint
-    if not endpoint:
-        default = cfg.endpoint and f" [{cfg.endpoint}]"
-        endpoint = input(f"Evren gateway endpoint (host or host:port){default or ''}: ").strip() or cfg.endpoint
+    endpoint = args.endpoint or cfg.endpoint or config_mod.DEFAULT_ENDPOINT
     if not endpoint:
         _out("kapsul: an endpoint is required")
         return 2
@@ -48,11 +46,16 @@ def cmd_init(args):
         cfg.model = args.model
     if args.ca_file:
         cfg.ca_file = str(Path(args.ca_file).expanduser().resolve())
+    env_token = config_mod.load_token(env={k: v for k, v in os.environ.items() if k in ("EVREN_API_KEY", "EVREN_API")},
+                                      credentials=False)
     if args.token_stdin:
         token = sys.stdin.readline().strip()
-    elif config_mod.load_token() and not args.force:
+    elif paths.credentials_file().exists() and config_mod.load_token(env={}) and not args.force:
         token = None
-        _out("kapsul: keeping the existing token (use --force to replace it)")
+        _out("kapsul: keeping the stored token (use --force to replace it)")
+    elif env_token:
+        token = env_token
+        _out("kapsul: using the token from EVREN_API_KEY")
     else:
         token = getpass.getpass("Evren API token (input hidden): ").strip()
     if token is not None and not token:
@@ -209,7 +212,7 @@ def parser():
     sub = ap.add_subparsers(dest="cmd", metavar="COMMAND")
 
     p = sub.add_parser("init", help="configure the Evren endpoint and token")
-    p.add_argument("--endpoint", help="gateway host or host:port")
+    p.add_argument("--endpoint", help=f"gateway host or host:port (default {config_mod.DEFAULT_ENDPOINT})")
     p.add_argument("--model", help=f"model (default {config_mod.DEFAULT_MODEL})")
     p.add_argument("--ca-file", help="corporate CA bundle for the gateway's TLS")
     p.add_argument("--token-stdin", action="store_true", help="read the token from stdin (for scripts)")

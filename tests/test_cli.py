@@ -18,6 +18,20 @@ class CliTests(IsolatedTest):
         self.assertEqual(config.load_token(), "tok-123")
         self.assertNotIn("tok-123", paths.config_file().read_text(encoding="utf-8"))
 
+    def test_init_defaults_endpoint_and_saves_env_token(self):
+        os.environ["EVREN_API_KEY"] = "tok-env"
+        self.assertEqual(cli.main(["init"]), 0)
+        self.assertEqual(config.load().endpoint, "evren-llmapi.ssyz.org.tr:443")
+        del os.environ["EVREN_API_KEY"]
+        self.assertEqual(config.load_token(), "tok-env")   # stored, survives a new shell
+
+    def test_init_keeps_stored_token(self):
+        config.write_private(paths.credentials_file(), "EVREN_API_KEY=old\n")
+        os.environ["EVREN_API_KEY"] = "new"
+        self.assertEqual(cli.main(["init"]), 0)
+        del os.environ["EVREN_API_KEY"]
+        self.assertEqual(config.load_token(), "old")
+
     def test_run_without_task_is_usage_error(self):
         self.assertEqual(cli.main(["run"]), 2)
 
