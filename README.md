@@ -1,10 +1,31 @@
 # kapsul
 
-**Claude Code ajanlarını Evren LLM geçidi üzerinden, yalıtılmış bir sandıkta çalıştırın.**
+**Rutin kodlama işlerini Evren'deki modellere yaptırın, Claude'a yalnızca kontrol ettirin. Hepsi yalıtılmış bir sandıkta.**
 
 [English](README.en.md) · [Güvenlik modeli](docs/guvenlik.md) · [Katkı](CONTRIBUTING.md)
 
-kapsul, bir görevi (ör. "şu testi düzelt, commit at") Claude Code'a verir ve ajanı bir sandık içinde çalıştırır. Ajan yalnızca kendi git çalışma dizinine yazabilir. Ağda yalnızca Evren geçidine ulaşabilir. `.env`, `~/.ssh` gibi kimlik bilgilerini göremez. Her işin belirteç kullanımı günlük kotaya göre izlenir.
+## Ne işe yarar?
+
+Claude Code ile çalışırken belirteçlerin çoğu rutin işlere gider: küçük hata düzeltmeleri, basit özellikler, test güncellemeleri. kapsul bu işleri [Evren LLM geçidindeki](https://evren.ssyz.org.tr) modellere (ör. `deepseek-v4.1-flash`) devreder. Claude'a yalnızca iki iş bırakır: zor işleri yapmak ve sonuçları kısa bir inceleme paketinden kontrol etmek.
+
+```text
+50 issue
+  ├─ etiket kuralları:  bug → deepseek · feature → glm · security/architecture → Claude
+  ├─ Evren modelleri işleri sandıkta yapar  (her biri kendi dalında, aynı anda birkaç tane)
+  ├─ testler sandıkta koşar; geçmezse model hata çıktısıyla bir tur daha dener
+  ├─ Claude yalnızca inceleme paketini okur:  görev + ajan raporu + test sonucu + diff
+  └─ onaylanan iş → taslak PR   ·   beğenilmeyen iş → geri bildirimle Evren'e bir tur daha
+```
+
+Bu sırada ajan güvenli bir sandıkta çalışır. Yalnızca kendi git çalışma dizinine yazabilir. Ağda yalnızca Evren geçidine ulaşabilir. `.env`, `~/.ssh` gibi kimlik bilgilerini göremez ve git kancası yerleştiremez.
+
+İki şekilde kullanılır:
+- **İş listesi kipi:** GitHub issue'larını ya da bir markdown dosyasındaki görevleri dağıtır, test eder ve incelemeye hazırlar. Claude Code'daki `/kapsul` becerisiyle bütün süreci Claude yönetir.
+- **Tek iş:** `kapsul run -m "şu testi düzelt"` komutu tek bir görevi bir Evren modeliyle sandıkta çalıştırır.
+
+## Neden sandık?
+
+Claude Code'un araç izin listesi tek başına güvenlik sınırı sayılmaz. İzinli komutlar (`make`, `npm run`, `go test`) projedeki kodu sizin yetkinizle çalıştırır. Bu yüzden bir istem enjeksiyonu `.env` dosyanızı okuyabilir, ağa çıkabilir ya da git kancası yerleştirebilir. Kodu başka bir model yazdığında bu risk daha da büyür. kapsul sınırı işletim sistemi düzeyine taşır ve ajanın yazdığı kodu sandığın dışında hiçbir zaman çalıştırmaz. Ayrıntılar [güvenlik modeli](docs/guvenlik.md) belgesinde.
 
 ```text
 kapsul run gorev.md
@@ -17,29 +38,51 @@ kapsul run gorev.md
   └─ sonuç + kullanım kaydı + git bütünlük denetimi
 ```
 
-## Neden?
-
-Claude Code'un araç izin listesi tek başına güvenlik sınırı sayılmaz. İzinli komutlar (`make`, `npm run`, `go test`) projedeki kodu sizin yetkinizle çalıştırır. Bu yüzden bir istem enjeksiyonu `.env` dosyanızı okuyabilir, ağa çıkabilir ya da git kancası yerleştirebilir. kapsul sınırı işletim sistemi düzeyine taşır. Ayrıntılar [güvenlik modeli](docs/guvenlik.md) belgesinde.
-
 ## Kurulum
 
-Gereksinimler: Python 3.11+, git ve aşağıdaki sandıklardan biri:
+Gereksinimler:
+- Python 3.11+ ve git
+- Bir Evren hesabı ve API anahtarı
+- Aşağıdaki sandıklardan biri:
 
 | Sistem | Sandık |
 |---|---|
 | Linux | Docker ya da Podman |
-| Windows | Docker Desktop (WSL 2) ya da Podman Desktop |
+| Windows | Docker Desktop (WSL 2, Linux konteynerleri) ya da Podman Desktop |
 | macOS | Docker Desktop / Podman, ya da ek kurulum gerektirmeyen yerleşik `sandbox-exec` |
 
+İsteğe bağlı olanlar:
+- **[GitHub CLI](https://cli.github.com) (`gh`):** issue'ları GitHub'dan okumak ve taslak PR açmak için.
+- **Claude Code:** `/kapsul` becerisi ve macOS `sandbox-exec` arka ucu için makinenizde kurulu olmalı. Konteyner imajında zaten bulunur.
+
 ```sh
-pipx install kapsul        # ya da: uv tool install kapsul  /  pip install --user kapsul
-kapsul init                # Evren belirtecinizi sorar, modeli listeden seçtirir
-kapsul doctor              # her şey yerinde mi?
+pipx install git+https://github.com/suleymanozyilmaz/kapsul   # ya da: uv tool install git+https://...
+kapsul init                # API anahtarını sorar, modeli listeden seçtirir, günlük limiti platformdan alır
+kapsul doctor --network    # her şey yerinde mi, anahtar geçerli mi?
 ```
 
-Konteyner imajı (`kapsul-agent`) ilk çalıştırmada yerelde kendiliğinden oluşturulur. İçinde Claude Code, git, python3 ve make bulunur. İsterseniz önceden `kapsul image build` ile de oluşturabilirsiniz. macOS `sandbox-exec` arka ucunu kullanacaksanız `claude` komutu makinenizde kurulu olmalıdır.
+Konteyner imajı (`kapsul-agent`) ilk çalıştırmada yerelde kendiliğinden oluşturulur. İçinde Claude Code, git, python3 ve make bulunur. İsterseniz önceden `kapsul image build` ile de oluşturabilirsiniz.
 
-## Kullanım
+## İş listesi: Evren'e devret, Claude'a kontrol ettir
+
+```sh
+kapsul tasks github            # plan: her görevin önceliği (etiketten) ve modeli (kuraldan)
+kapsul queue github            # devret → sandıkta test → başarısızsa çıktıyla tekrar → gerekirse üst model
+kapsul review list             # durumlar ve harcanan belirteçler
+kapsul review show gh-42       # Claude'un okuduğu kısa paket: görev, ajan raporu, test sonucu, diff
+kapsul review approve gh-42    # dalı gönderir, taslak PR açar (--no-pr: yalnızca onayla)
+kapsul review reject gh-42 -m "Boş liste durumunu da ele al"   # geri bildirimle Evren'e bir tur daha
+kapsul review done gh-43       # Claude'un kendi yaptığı işi kapat  ·  drop: vazgeç (--clean: dalı da sil)
+```
+
+- **Kaynak:** `github` (bulunduğunuz deponun açık issue'ları), `github:sahip/depo` ya da yerel bir markdown dosyası veya dizini. Markdown'da her `## ` başlığı bir görevdir; altına isteğe bağlı `labels:` ve `id:` satırları yazılır ([örnek](examples/tasks.md)). `--label bug`, `--only a,b`, `--limit 20` ile süzebilirsiniz.
+- **Yönlendirme:** yapılandırmadaki `[[routes]]` kurallarıyla yapılır; issue etiketinin eşleştiği ilk kural geçerli olur. Örnek: `bug` → deepseek, `feature` → glm, `security`/`architecture` → `claude`. `claude`'a yönlendirilen işler devredilmez, onları Claude oturumda kendisi yapar. Hiçbir kurala uymayan işler varsayılan modele gider.
+- **Öncelik:** `p0` > `critical` > `p1` > `high` > `p2` > `medium` > `p3` > `low` etiketlerinden okunur. İşler bu sırayla çalışır, aynı anda en fazla `max_concurrent` (varsayılan 2) iş yürür.
+- **Ön kontrol:** projenin testleri (`make test`, `go test ./...`, `npm test`, `cargo test` ya da `--check`/`check_command`) **sandığın içinde** çalışır. Test geçmezse ajan, hata çıktısıyla aynı dalda bir tur daha dener. `escalate_model` verildiyse son tur o modelle yapılır, verilmediyse iş Claude'a kalır.
+- **Yeniden çalıştırma:** işlenmiş görevler atlanır. `--redo ID` görevi dalını silip baştan çalıştırır. Var olan dalda devam etmek için `review reject` kullanılır.
+- **Claude Code ile:** `kapsul skill install` komutu `/kapsul` becerisini kurar (`--project` yalnızca bu depo için kurar). Claude Code'da `/kapsul github` yazdığınızda Claude planı gösterir ve onayınızı alır. Sonra kuyruğu çalıştırır, `claude`'a yönlendirilen işleri kendisi yapar ve diğerlerini yalnızca inceleme paketlerinden kontrol eder. Kod tabanını gezmez, testleri yeniden koşmaz; tasarruf buradan gelir. Taslak PR açmadan önce de sizden onay ister.
+
+## Tek iş
 
 Bir git deposunun içindeyken:
 
@@ -70,55 +113,55 @@ Sık kullanılan seçenekler:
 | `--profile go` | Araç profili. Verilmezse proje dosyalarından seçilir (go, node, python, rust, make) |
 | `--backend docker` | `auto`, `docker`, `podman`, `macos` |
 
-Kota ve kullanım:
+## Kota ve modeller
 
 ```sh
 kapsul usage
 # Evren platform (live):
 #   today 412,880 / 25,000,000 tokens (1.7%), 24,587,120 left; resets 2026-12-23 03:00 (local time)
+#   5-minute window: 0 / 2,500,000 tokens, level ok
+#   concurrent requests: 0 / 8
+#   credits remaining: 1,079.91
+kapsul models                  # geçitteki modeller (* = varsayılan)
 ```
 
-## İş listesi: Evren'e devret, Claude'a kontrol ettir
-
-Elinizde çok sayıda issue varsa, rutin işleri (hata düzeltmeleri, küçük özellikler) Evren'deki ucuz modellere devredebilirsiniz. Claude yalnızca sonucu kontrol eder ve böylece Claude belirteçlerinden tasarruf edersiniz.
-
-```text
-kapsul tasks github            # plan: öncelik (etiketten) + hangi model (kuraldan)
-kapsul queue github            # devret → sandıkta test → başarısızsa çıktıyla tekrar → gerekirse üst model
-kapsul review show gh-42       # Claude'un okuduğu kısa paket: görev, ajan raporu, test sonucu, diff
-kapsul review approve gh-42    # dalı gönderir, taslak PR açar
-kapsul review reject gh-42 -m "Boş liste durumunu da ele al"   # Evren'e bir tur daha
-```
-
-- **Kaynak:** `github` (bulunduğunuz deponun açık issue'ları), `github:sahip/depo` ya da yerel bir markdown dosyası veya dizini. Biçim için [examples/tasks.md](examples/tasks.md) dosyasına bakın.
-- **Yönlendirme:** yapılandırmadaki `[[routes]]` kurallarıyla yapılır; issue etiketinin eşleştiği ilk kural geçerli olur. Örnek: `bug` → deepseek, `feature` → glm, `security`/`architecture` → `claude`. `claude`'a yönlendirilen işler devredilmez, onları Claude oturumda kendisi yapar.
-- **Öncelik:** `p0` > `critical` > `p1` > `high` > `p2` > ... etiketlerinden okunur; işler bu sırayla ve en fazla 2'si aynı anda yürütülür.
-- **Ön kontrol:** projenin testleri (`make test`, `go test ./...`, `npm test`, `cargo test` ya da `check_command`) **sandığın içinde** çalışır. Test geçmezse ajan, hata çıktısıyla aynı dalda bir tur daha dener. `escalate_model` verildiyse son tur o modelle yapılır.
-- **Claude Code ile:** `kapsul skill install` komutu `/kapsul` becerisini kurar. Claude Code'da `/kapsul github` yazdığınızda Claude planı gösterir, onayınızı alır, kuyruğu çalıştırır, `claude`'a yönlendirilen işleri kendisi yapar ve sonuçları yalnızca inceleme paketlerinden kontrol eder. Taslak PR açmadan önce de sizden onay ister.
+- **Kota platformdan okunur.** Günlük limit hesaba göre değişir ve zamanla değişebilir, bu yüzden kapsul onu sabit bir sayı olarak tutmaz; platformun `/v1/quota` ucundan canlı okur. Altında kapsul'un kendi iş kaydı da listelenir (`--offline`: yalnızca bu kayıt). `quota_threshold = 0.9` verirseniz platformdaki kullanım %90'a ulaşınca yeni iş başlamaz.
+- **Modeller:** varsayılan model `deepseek-v4.1-flash`. `kapsul init` ile değiştirebilir, tek bir iş için `--model` ile başka model seçebilirsiniz. Her model Claude Code'un araç kullanımını desteklemeyebilir; yeni bir modeli önce küçük bir işle deneyin.
+- **Eşzamanlılık:** platformun bildirdiği eşzamanlı istek sınırını `kapsul usage` gösterir. kapsul varsayılan olarak aynı anda 2 iş çalıştırır; `max_concurrent` ile artırabilirsiniz.
+- **Veri:** istemler ve yanıtlar geçitte işlenir. Geçidin içerik süzgeci güvenlikle ilgili istemleri reddedebilir. Maskelenmemiş hassas veriyi görev metnine koymayın.
 
 ## Yapılandırma
 
-`kapsul init` yapılandırma dosyasını oluşturur. Dosyanın yerini `kapsul doctor` gösterir: Linux ve macOS'ta `~/.config/kapsul/config.toml`, Windows'ta `%APPDATA%\kapsul\config.toml`. Bütün ayarlar [examples/config.toml](examples/config.toml) dosyasında açıklamalarıyla birlikte duruyor.
+`kapsul init` yapılandırma dosyasını oluşturur. Dosyanın yerini `kapsul doctor` gösterir: Linux ve macOS'ta `~/.config/kapsul/config.toml`, Windows'ta `%APPDATA%\kapsul\config.toml`. Bütün ayarlar, `[queue]` ve `[[routes]]` örnekleriyle birlikte, [examples/config.toml](examples/config.toml) dosyasında açıklamalı olarak duruyor.
 
-Belirteç bu dosyada tutulmaz. `kapsul init` onu yalnızca sizin okuyabildiğiniz ayrı bir `credentials` dosyasına yazar. Ortam değişkeni olarak da verebilirsiniz (CI için uygundur):
+API anahtarı bu dosyada tutulmaz. `kapsul init` onu yalnızca sizin okuyabildiğiniz ayrı bir `credentials` dosyasına yazar. Ortam değişkeni olarak da verebilirsiniz (CI için uygundur):
 
 | Değişken | Anlamı |
 |---|---|
-| `EVREN_API_KEY` | Evren belirteci (eski adı `EVREN_API` de geçerli) |
+| `EVREN_API_KEY` | Evren API anahtarı (eski adı `EVREN_API` de geçerli) |
 | `EVREN_ENDPOINT` | Geçit ucu, `ana-makine:port` biçiminde. Varsayılanı `evren-llmapi.ssyz.org.tr:443` (eski adı `EVREN_UC` de geçerli) |
 | `EVREN_MODEL`, `EVREN_DAILY_QUOTA`, `EVREN_QUOTA_THRESHOLD` | Model ve kota ayarlarını ezer |
 | `KAPSUL_BACKEND`, `KAPSUL_IMAGE`, `KAPSUL_CA_FILE` | Sandık ayarlarını ezer |
 
 **Kurumsal CA:** Geçidin TLS sertifikası kurumsal bir kök sertifika gerektiriyorsa `kapsul init --ca-file /yol/ca.pem` kullanın. Sandığa yalnızca bu tek dosya açılır.
 
-**Ek araç zincirleri:** Temel imajda Go, Rust gibi araçlar yok. Gerekirse `FROM kapsul-agent:latest` ile kendi imajınızı oluşturun ([örnek](examples/Dockerfile.go)) ve `[run] image = "..."` ayarıyla onu seçin. Sandıkta ağ kapalı olduğundan bağımlılıklar önceden indirilmiş olmalı (ör. `vendor/` dizini ya da imaja eklenmiş paketler).
+**Ek araç zincirleri:** Temel imajda Go, Rust gibi araçlar yok. Gerekirse `FROM kapsul-agent:latest` ile kendi imajınızı oluşturun ([örnek](examples/Dockerfile.go)) ve `[run] image = "..."` ayarıyla onu seçin. Ön kontroldeki testler de bu imajda koşar. Sandıkta ağ kapalı olduğundan bağımlılıklar önceden indirilmiş olmalı (ör. `vendor/` dizini ya da imaja eklenmiş paketler).
 
-## Evren ile ilgili notlar
+## Bütün komutlar
 
-- Geçitte birden fazla model var. `kapsul models` hepsini listeler ve varsayılanı `*` ile işaretler. Varsayılan modeli `kapsul init` ile değiştirebilirsiniz. Başlangıçtaki varsayılan `deepseek-v4.1-flash`. Günlük belirteç limiti hesaba göre değişir ve zamanla değişebilir; kapsul bunu sabit bir sayı olarak tutmaz, platformun `/v1/quota` ucundan okur. `kapsul usage` günlük kullanım, kalan miktar, sıfırlanma saati, 5 dakikalık pencere, eşzamanlı istek sınırı ve kalan krediyi platformdan canlı gösterir. `kapsul init` limiti de oradan alır; platform yanıt vermezse sorar (`--daily-quota N` ile de verilebilir). `quota_threshold` ayarlıysa her iş başlamadan önce platformun sayacına bakılır.
-- Hesap başına aynı modelde en fazla 2 eşzamanlı istek gözlendi. kapsul bu yüzden aynı anda en fazla 2 iş çalıştırır (`max_concurrent`).
-- Yerel kayıt yaklaşık bir değerdir; esas sayaç geçidin kendisidir. `quota_threshold = 0.9` verirseniz kota %90'a ulaşınca yeni iş başlamaz.
-- İstemler ve yanıtlar geçitte işlenir. Geçidin içerik süzgeci güvenlikle ilgili istemleri reddedebilir. Maskelenmemiş hassas veriyi görev metnine koymayın.
+| Komut | Ne yapar |
+|---|---|
+| `kapsul init` | Uç, API anahtarı, model ve günlük limit (bir kez) |
+| `kapsul run` | Tek bir görevi sandıkta çalıştırır |
+| `kapsul tasks KAYNAK` | Görevleri öncelik ve yönlendirilecek modelle listeler |
+| `kapsul queue KAYNAK` | Görevleri Evren modellerine dağıtır, sandıkta test eder, gerekirse tekrarlatır |
+| `kapsul review list/show/approve/reject/done/drop` | Devredilen işleri inceler ve kapatır |
+| `kapsul skill install` | Claude Code için `/kapsul` becerisini kurar |
+| `kapsul models` | Geçitteki modelleri listeler |
+| `kapsul usage` | Platformun canlı kotası ve kapsul'un iş kaydı |
+| `kapsul doctor [--network]` | Kurulumu, sandıkları ve anahtarı denetler |
+| `kapsul image build` | Ajan imajını yeniden oluşturur |
+| `kapsul cleanup` | Yarıda kalan işlerden kalan konteyner ve ağları siler |
 
 ## Çıkış kodları
 
@@ -130,6 +173,12 @@ Belirteç bu dosyada tutulmaz. `kapsul init` onu yalnızca sizin okuyabildiğini
 | 3 | Kota eşiği aşıldı ya da eşzamanlı iş sınırı dolu |
 | 5 | **Güvenlik uyarısı:** git kancaları ya da yapılandırması değişti, ya da başka bir dal taşındı. Ayrıntıyı okumadan o dizinde git çalıştırmayın |
 | 130/143 | Ctrl-C / SIGTERM ile durduruldu |
+
+## Sınırlar
+
+- Taslak PR yalnızca GitHub'da (`gh` ile) açılır; GitLab şimdilik desteklenmiyor. `--no-pr` ile her depoda onaylayabilirsiniz.
+- kapsul yalnızca Evren geçidi için yazıldı.
+- Ajanın yaptığı değişiklikler testlerden geçse bile birleştirmeden önce mutlaka incelenmeli; kapsul hiçbir şeyi kendiliğinden birleştirmez.
 
 ## Geliştirme
 
