@@ -74,7 +74,7 @@ Kota ve kullanım:
 
 ```sh
 kapsul usage
-# Quota day 2026-12-22 (resets at 03:00): 412,880 / 15,000,000 tokens counted
+# Quota day 2026-12-22 (resets at 03:00): 412,880 / 25,000,000 tokens counted
 ```
 
 ## İş listesi: Evren'e devret, Claude'a kontrol ettir
@@ -114,7 +114,7 @@ Belirteç bu dosyada tutulmaz. `kapsul init` onu yalnızca sizin okuyabildiğini
 
 ## Evren ile ilgili notlar
 
-- Geçitte birden fazla model var. `kapsul models` hepsini listeler ve varsayılanı `*` ile işaretler. Varsayılan modeli `kapsul init` ile değiştirebilirsiniz. Başlangıçtaki varsayılan `deepseek-v4.1-flash`. Günlük kota 15 milyon belirteç ve her gün 03:00'te sıfırlanır. Kotaya girdi ve çıktı belirteçleri sayılır, önbellekten okunan girdi sayılmaz.
+- Geçitte birden fazla model var. `kapsul models` hepsini listeler ve varsayılanı `*` ile işaretler. Varsayılan modeli `kapsul init` ile değiştirebilirsiniz. Başlangıçtaki varsayılan `deepseek-v4.1-flash`. Günlük belirteç limiti hesaba göre değişir ve zamanla değişebilir. Platformda gördüğünüz limiti `kapsul init` sırasında girin ya da `kapsul init --daily-quota 25000000` ile verin. Kota her gün 03:00'te sıfırlanır; girdi ve çıktı belirteçleri sayılır, önbellekten okunan girdi sayılmaz. kapsul'un sayımı yaklaşıktır, esas olan platformun sayacıdır.
 - Hesap başına aynı modelde en fazla 2 eşzamanlı istek gözlendi. kapsul bu yüzden aynı anda en fazla 2 iş çalıştırır (`max_concurrent`).
 - Yerel kayıt yaklaşık bir değerdir; esas sayaç geçidin kendisidir. `quota_threshold = 0.9` verirseniz kota %90'a ulaşınca yeni iş başlamaz.
 - İstemler ve yanıtlar geçitte işlenir. Geçidin içerik süzgeci güvenlikle ilgili istemleri reddedebilir. Maskelenmemiş hassas veriyi görev metnine koymayın.

@@ -192,10 +192,16 @@ def enqueue(plan, main_repo, base_ref, redo=(), say=print):
         st = load_state(main_repo, task.id)
         if st and st["status"] != "pending" and task.id not in redo:
             continue
-        if st and task.id in redo and st.get("worktree"):
-            st.update(status="pending", model=model)
-        else:
-            st = new_state(task, model, main_repo, base_ref, base_sha)
+        if st and task.id in redo:
+            if st["status"] == "pr":
+                say(f"[{task.id}] has an open PR; use `kapsul review reject {task.id} -m ...` instead of --redo")
+                continue
+            # --redo starts over from the base: an agent on the old branch only finds the work already done
+            if st.get("worktree"):
+                gitinfo.git("worktree", "remove", "--force", st["worktree"], cwd=main_repo, check=False)
+            if st.get("branch"):
+                gitinfo.git("branch", "-D", st["branch"], cwd=main_repo, check=False)
+        st = new_state(task, model, main_repo, base_ref, base_sha)
         if tasks_mod.is_claude(model):
             st["status"] = "claude"
             save_state(main_repo, st)

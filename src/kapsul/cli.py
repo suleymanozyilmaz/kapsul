@@ -74,6 +74,10 @@ def cmd_init(args):
         return 2
     if not args.model and sys.stdin.isatty() and not args.token_stdin:
         cfg.model = choose_model(cfg, token or config_mod.load_token())
+    if args.daily_quota is not None:
+        cfg.daily_quota = args.daily_quota
+    elif sys.stdin.isatty() and not args.token_stdin:
+        cfg.daily_quota = ask_quota(cfg.daily_quota)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(config_mod.dump(cfg), encoding="utf-8")
     if token:
@@ -83,6 +87,22 @@ def cmd_init(args):
         _out(f"kapsul: token stored in {paths.credentials_file()} (readable only by you)")
     _out("kapsul: next: `kapsul doctor`, then `kapsul run task.md` inside a git repository")
     return 0
+
+
+def ask_quota(current: int) -> int:
+    """The daily limit differs per account and changes over time: ask for the one the platform shows."""
+    shown = f"{current:,}" if current else "not set"
+    while True:
+        try:
+            answer = input(f"Daily token limit shown on the Evren platform, e.g. 25000000 (Enter keeps {shown}): ")
+        except EOFError:     # no input (closed stdin): keep what we have
+            return current
+        answer = answer.strip().replace(",", "").replace(".", "").replace("_", "")
+        if not answer:
+            return current
+        if answer.isdigit():
+            return int(answer)
+        _out("kapsul: enter a whole number of tokens")
 
 
 def choose_model(cfg, token) -> str:
@@ -102,6 +122,8 @@ def choose_model(cfg, token) -> str:
     while True:
         try:
             return evren.pick(models, cfg.model, input(prompt))
+        except EOFError:
+            return cfg.model
         except ValueError as e:
             _out(f"kapsul: {e}")
 
@@ -246,8 +268,11 @@ def cmd_usage(args):
     cfg = config_mod.load()
     day = quota.quota_day(cfg.quota_reset)
     used = quota.used_on(day)
-    limit = f"{cfg.daily_quota:,}" if cfg.daily_quota else "unlimited"
-    print(f"Quota day {day} (resets at {cfg.quota_reset}): {used:,} / {limit} tokens counted")
+    if cfg.daily_quota:
+        print(f"Quota day {day} (resets at {cfg.quota_reset}): {used:,} / {cfg.daily_quota:,} tokens counted")
+    else:
+        print(f"Quota day {day} (resets at {cfg.quota_reset}): {used:,} tokens counted")
+        print("  daily limit not set: see your limit on the Evren platform, then `kapsul init --daily-quota N`")
     if cfg.daily_quota:
         print(f"  {used / cfg.daily_quota:.1%} used" + (
             f"; local cutoff at {cfg.quota_threshold:.0%}" if cfg.quota_threshold else "; no local cutoff"))
@@ -378,6 +403,8 @@ def parser():
     p.add_argument("--endpoint", help=f"gateway host or host:port (default {config_mod.DEFAULT_ENDPOINT})")
     p.add_argument("--model", help=f"model, skips the menu (default {config_mod.DEFAULT_MODEL}; see `kapsul models`)")
     p.add_argument("--ca-file", help="corporate CA bundle for the gateway's TLS")
+    p.add_argument("--daily-quota", type=int, metavar="N",
+                   help="your daily token limit as the Evren platform shows it (0 = not set); skips the question")
     p.add_argument("--token-stdin", action="store_true", help="read the token from stdin (for scripts)")
     p.add_argument("--force", action="store_true", help="replace an existing token")
     p.set_defaults(func=cmd_init)

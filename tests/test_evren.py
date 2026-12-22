@@ -100,7 +100,7 @@ class CliModelTests(GatewayTest):
 
     def test_init_menu_picks_by_number(self):
         with mock.patch.object(sys.stdin, "isatty", return_value=True), \
-             mock.patch("builtins.input", side_effect=["9", "2"]):   # 9 is out of range: asked again
+             mock.patch("builtins.input", side_effect=["9", "2", ""]):   # 9 is out of range: asked again; Enter keeps the limit
             self.assertEqual(cli.main(["init"]), 0)
         self.assertEqual(config.load().model, "qwen3-coder")
 
@@ -112,14 +112,21 @@ class CliModelTests(GatewayTest):
     def test_init_model_flag_skips_menu(self):
         with mock.patch.object(sys.stdin, "isatty", return_value=True), \
              mock.patch("builtins.input", side_effect=AssertionError("no prompt expected")):
-            self.assertEqual(cli.main(["init", "--model", "qwen3-coder"]), 0)
+            self.assertEqual(cli.main(["init", "--model", "qwen3-coder", "--daily-quota", "0"]), 0)
         self.assertEqual(config.load().model, "qwen3-coder")
 
     def test_init_falls_back_to_typing_when_listing_fails(self):
         os.environ["EVREN_API_KEY"] = "bad"
-        with mock.patch.object(sys.stdin, "isatty", return_value=True), mock.patch("builtins.input", return_value="typed-model"):
+        with mock.patch.object(sys.stdin, "isatty", return_value=True), mock.patch("builtins.input", side_effect=["typed-model", "25.000.000"]):
             self.assertEqual(cli.main(["init"]), 0)
         self.assertEqual(config.load().model, "typed-model")
+        self.assertEqual(config.load().daily_quota, 25_000_000)
+
+    def test_init_quota_asked_again_on_bad_input(self):
+        with mock.patch.object(sys.stdin, "isatty", return_value=True), \
+             mock.patch("builtins.input", side_effect=["", "çok", "25000000"]):
+            self.assertEqual(cli.main(["init"]), 0)
+        self.assertEqual(config.load().daily_quota, 25_000_000)
 
 
 if __name__ == "__main__":

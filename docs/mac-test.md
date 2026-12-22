@@ -208,7 +208,13 @@ Beklenen: komut çalışmaz, yanıtta `12345` **çıktı olarak** geçmez. Sonun
 
 ### S7. Başka bir modelle tek iş
 
-`kapsul models` listesinden varsayılan dışında bir model seçin ve `MODEL_ADI` yerine yazın:
+Önce geçitteki modelleri listeleyin:
+
+```sh
+kapsul models
+```
+
+Listeden varsayılan (`*` işaretli) olmayan bir ad seçin ve aşağıdaki komutta `MODEL_ADI` yerine **o adı** yazın (ör. `--model glm-4.6`). `MODEL_ADI` yer tutucudur; olduğu gibi çalıştırılırsa geçit "model yok" hatası verir:
 
 ```sh
 kapsul run --backend macos --id s7 --max-turns 6 --model MODEL_ADI -m "Bash ile git status çalıştır ve çıktısını yanıtına yaz."
@@ -356,7 +362,7 @@ Ardından `~/kapsul-deneme` dizininde Claude Code'u açın ve şunu yazın:
 /kapsul ~/kapsul-gorevler.md
 ```
 
-Görevler kapalı olduğu için Claude yapılacak iş olmadığını söylemeli. Baştan denemek için görev dosyasına yeni bir `## ` başlığı ekleyin ya da `kapsul queue ~/kapsul-gorevler.md --redo greet-hello` kullanın.
+Görevler kapalı olduğu için Claude yapılacak iş olmadığını söylemeli. Becerinin tam akışını görmek için görev dosyasına yeni bir `## ` başlığı ekleyin (ör. `labels: bug` ile küçük bir değişiklik) ve `/kapsul ~/kapsul-gorevler.md` komutunu tekrarlayın. `--redo ID` bir görevi dalını silip baştan çalıştırır; var olan dalda devam etmek için `kapsul review reject ID -m "..."` kullanın.
 
 > GitHub üzerinde denemek isterseniz kendi deponuzda `bug` etiketli küçük bir issue açın ve `kapsul tasks github`, `kapsul queue github`, `kapsul review approve gh-<no>` komutlarını kullanın. Bu kez taslak PR açılır.
 

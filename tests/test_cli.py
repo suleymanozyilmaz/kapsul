@@ -44,7 +44,12 @@ class CliTests(IsolatedTest):
     def test_usage_empty(self):
         with mock.patch.object(sys, "stdout", io.StringIO()) as out:
             self.assertEqual(cli.main(["usage"]), 0)
-        self.assertIn("0 / 15,000,000", out.getvalue())
+        self.assertIn("0 tokens counted", out.getvalue())
+        self.assertIn("daily limit not set", out.getvalue())
+        os.environ["EVREN_DAILY_QUOTA"] = "25000000"
+        with mock.patch.object(sys, "stdout", io.StringIO()) as out:
+            cli.main(["usage"])
+        self.assertIn("0 / 25,000,000", out.getvalue())
 
     def test_no_command_prints_help(self):
         with mock.patch.object(sys, "stdout", io.StringIO()):

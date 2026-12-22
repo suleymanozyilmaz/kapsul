@@ -170,7 +170,7 @@ def run(job: Job, cfg, log=print, err=lambda m: print(m, file=sys.stderr), repor
     denials = data.get("permission_denials") or []
     log(f"\nkapsul: {counted:,} tokens counted (input {usage['input_tokens']:,} + output {usage['output_tokens']:,}; "
         f"cache read {usage['cache_read_tokens']:,}) in {data.get('num_turns')} turns; today "
-        f"{used + counted:,} / {cfg.daily_quota:,}" + (f"; {len(denials)} tool calls denied" if denials else "")
+        f"{used + counted:,}" + (f" / {cfg.daily_quota:,}" if cfg.daily_quota else "") + (f"; {len(denials)} tool calls denied" if denials else "")
         + (" | ERROR" if data.get("is_error") else ""))
     log(f"kapsul: review:  git -C \"{lay.main_repo}\" log -p HEAD..{lay.branch}")
     exit_code = code or (1 if data.get("is_error") else 0)

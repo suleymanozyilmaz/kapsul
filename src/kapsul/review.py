@@ -36,6 +36,9 @@ def pack(st) -> str:
            f"{len(attempts)}  |  Evren tokens: {tokens:,}",
            f"- branch: `{branch}` on `{st['base_ref']}` ({st['base_sha'][:10]})  |  worktree: `{st.get('worktree', '-')}`",
            "", "## Task", "", (t.body.strip() or "(no description)")[:BODY_LIMIT], ""]
+    if st.get("feedback"):
+        out += ["## Reviewer feedback (already sent to the model; changes it asked for are expected)", ""]
+        out += [f"{i}. {f}" for i, f in enumerate(st["feedback"], 1)] + [""]
     if st["status"] == "claude":
         out += ["Routed to Claude by a label rule: nothing was delegated. Do this task yourself.", ""]
         return "\n".join(out)

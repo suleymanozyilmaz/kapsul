@@ -34,7 +34,7 @@ class Config:
     # [evren]
     endpoint: str = DEFAULT_ENDPOINT   # host:port of the Evren gateway (Anthropic Messages API at /v1/messages)
     model: str = DEFAULT_MODEL
-    daily_quota: int = 15_000_000      # tokens/day (input + output; cache reads not counted). 0 = unlimited
+    daily_quota: int = 0               # your daily token limit as the Evren platform shows it; 0 = not set
     quota_threshold: float = 0.0       # 0 = no local cutoff; 0.9 = refuse to start at 90% of daily_quota
     quota_reset: str = "03:00"         # local time at which the gateway resets the daily quota
     max_concurrent: int = 2            # gateway allows ~2 concurrent requests per account and model

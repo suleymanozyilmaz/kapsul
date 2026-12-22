@@ -106,6 +106,9 @@ class QueueTests(IsolatedTest):
             todo = workqueue.enqueue(plan, self.repo, "HEAD", redo={"a"})
             workqueue.run(todo, self.cfg, say=self.out.append)
         self.assertEqual(len(agent.models), 1)
+        st = workqueue.load_state(self.repo, "a")
+        self.assertEqual(len(st["attempts"]), 1)          # started over: old attempts and branch are gone
+        self.assertEqual(st["commits"], 1)
 
     def test_detect_check(self):
         wt = self.tmp / "p"
@@ -181,6 +184,8 @@ class ReviewTests(QueueTests):
         self.assertIn("Rename change0.txt", agent.prompts[0])
         self.assertEqual(agent.models, ["glm"])
         self.assertEqual(review.get(self.repo, "a")["status"], "ready")
+        self.assertIn("## Reviewer feedback", review.pack(review.get(self.repo, "a")))
+        self.assertIn("1. Rename change0.txt to final.txt", review.pack(review.get(self.repo, "a")))
         with self.assertRaises(review.ReviewError):
             review.reject(st, "", self.cfg)
 

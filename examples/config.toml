@@ -5,7 +5,7 @@
 [evren]
 endpoint = "evren-llmapi.ssyz.org.tr:443"   # Evren gateway, host:port (the default)
 model = "deepseek-v4.1-flash"
-daily_quota = 15000000                 # tokens/day, input + output (cache reads are not counted); 0 = unlimited
+daily_quota = 25000000                 # your limit as the Evren platform shows it (it varies); 0 = not set
 quota_threshold = 0.0                  # 0 = no local cutoff; 0.9 = do not start a job at 90% of the daily quota
 quota_reset = "03:00"                  # local time the gateway resets the quota
 max_concurrent = 2                     # the gateway serves ~2 concurrent requests per account and model

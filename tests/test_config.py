@@ -36,7 +36,7 @@ class LoadTests(IsolatedTest):
     def test_defaults_without_file(self):
         c = config.load()
         self.assertEqual(c.model, config.DEFAULT_MODEL)
-        self.assertEqual(c.daily_quota, 15_000_000)
+        self.assertEqual(c.daily_quota, 0)
         self.assertEqual(c.max_concurrent, 2)
         self.assertEqual(c.endpoint, "evren-llmapi.ssyz.org.tr:443")
         self.assertEqual(c.base_url, "https://evren-llmapi.ssyz.org.tr")

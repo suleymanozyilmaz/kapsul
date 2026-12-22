@@ -34,7 +34,7 @@ The point is saving Claude tokens, so follow the token rules below.
 
 2. **Dispatch.** `kapsul queue <source> [--only ...] [--check "<test command>"]`. This can take a while; run it in
    the background if your environment supports that, and continue with tasks routed to `claude` meanwhile.
-   Tasks already handled are skipped; `--redo <id>` re-runs one.
+   Tasks already handled are skipped; `--redo <id>` starts one over from the base (its old branch is deleted). To continue on the existing branch, use `kapsul review reject` instead.
 
 3. **Tasks routed to `claude`** (security, architecture ... by label): do them yourself, normally, in this
    session. When finished: `kapsul review done <id>`.
