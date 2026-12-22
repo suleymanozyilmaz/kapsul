@@ -274,12 +274,95 @@ Her senaryo için şunları not edin:
 | S7 başka model | | | |
 | `kapsul models` | | | |
 | D1–D3 Docker | | | |
+| Q1–Q5 iş listesi | | | |
+| Q6 /kapsul | | | |
 
 Beklenmeyen bir sonuçta kapsul'un tüm çıktısını ekleyin.
 
 ---
 
-## 10. Temizlik
+## 10. İş listesi senaryosu (Evren'e devret, Claude'a kontrol ettir)
+
+Önce deneme deposuna küçük bir Python modülü, testi ve `make test` hedefi ekleyin:
+
+```sh
+cd ~/kapsul-deneme
+printf 'def greet():\n    return "hi"\n' > greet.py
+printf 'import unittest\nfrom greet import greet\n\nclass T(unittest.TestCase):\n    def test_greet(self):\n        self.assertEqual(greet(), "hi")\n' > test_greet.py
+printf 'test:\n\tpython3 -m unittest -q\n' > Makefile
+git add . && git commit -qm "greet"
+```
+
+Görev dosyasını oluşturun:
+
+```sh
+printf '## greet hello dönsün\nlabels: bug, p1\nid: greet-hello\n\ngreet() fonksiyonu "hi" yerine "hello" döndürmeli. Testi de güncelle.\n\n## Oturum katmanını yeniden tasarla\nlabels: architecture, p2\n' > ~/kapsul-gorevler.md
+cat ~/kapsul-gorevler.md
+```
+
+### Q1. Plan
+
+```sh
+kapsul tasks ~/kapsul-gorevler.md
+```
+
+Beklenen: `greet-hello` → `deepseek-v4.1-flash` (öncelik `p1`), ikinci görev → `claude`.
+
+### Q2. Kuyruk
+
+```sh
+kapsul queue ~/kapsul-gorevler.md --backend macos
+```
+
+Beklenen: ikinci görev için `routed to Claude`, `greet-hello` için önce `attempt 1`, ardından `ready for review` çıkar (check: `make test`). Sonda `kapsul review list` tablosu görünür.
+
+### Q3. İnceleme paketi
+
+```sh
+kapsul review show greet-hello
+```
+
+Beklenen: görev, ajanın `SUMMARY / VERIFIED / OPEN` raporu, `## Check: passed` ve diff. Claude'un okuyacağı paket budur.
+
+### Q4. Geri gönderme
+
+```sh
+kapsul review reject greet-hello -m "Fonksiyona kısa bir docstring ekle."
+```
+
+Beklenen: `attempt 2` çalışır, durum yine `ready` olur. `kapsul review show greet-hello` yeni commit'i gösterir.
+
+### Q5. Onay (PR açmadan)
+
+Deneme deposunun uzak sunucusu olmadığı için PR'sız onaylayın:
+
+```sh
+kapsul review approve greet-hello --no-pr
+kapsul review done oturum-katmanini-yeniden-tasarla
+kapsul review list --all
+```
+
+Beklenen: iki görev de kapalı (`done`) görünür.
+
+### Q6. Claude Code becerisi
+
+```sh
+kapsul skill install
+```
+
+Ardından `~/kapsul-deneme` dizininde Claude Code'u açın ve şunu yazın:
+
+```text
+/kapsul ~/kapsul-gorevler.md
+```
+
+Görevler kapalı olduğu için Claude yapılacak iş olmadığını söylemeli. Baştan denemek için görev dosyasına yeni bir `## ` başlığı ekleyin ya da `kapsul queue ~/kapsul-gorevler.md --redo greet-hello` kullanın.
+
+> GitHub üzerinde denemek isterseniz kendi deponuzda `bug` etiketli küçük bir issue açın ve `kapsul tasks github`, `kapsul queue github`, `kapsul review approve gh-<no>` komutlarını kullanın. Bu kez taslak PR açılır.
+
+---
+
+## 11. Temizlik
 
 ```sh
 cd ~/kapsul-deneme
@@ -297,7 +380,7 @@ Ya da hepsini birden silin (deneme deposu dışında **kullanmayın**):
 
 ```sh
 cd ~
-rm -rf ~/kapsul-deneme ~/kapsul-deneme.kapsul
+rm -rf ~/kapsul-deneme ~/kapsul-deneme.kapsul ~/kapsul-gorevler.md
 ```
 
 Docker imajını da silmek isterseniz:

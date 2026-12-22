@@ -28,6 +28,7 @@ class Job:
     backend: str = ""
     profiles: tuple = ()
     unsafe: bool = False
+    model: str = ""             # overrides cfg.model for this job
 
 
 def new_job_id():
@@ -73,29 +74,42 @@ def check_layout(lay: gitinfo.Layout, cfg):
             raise JobError(f"paths containing ',' are not supported: {p}")
 
 
-def run(job: Job, cfg, log=print, err=lambda m: print(m, file=sys.stderr)) -> int:
-    job.job_id = job.job_id or new_job_id()
-    if not JOB_RE.fullmatch(job.job_id):
-        raise JobError(f"invalid job id (letters, digits, '.', '_', '-'; max 64): {job.job_id}")
+def common_checks(cfg):
     if not cfg.endpoint:
         raise JobError("Evren endpoint is not configured: run `kapsul init` or set EVREN_ENDPOINT")
-    token = config_mod.load_token()
-    if not token:
-        raise JobError("Evren token not found: run `kapsul init` or set EVREN_API_KEY")
     ca = Path(cfg.ca_file).expanduser().resolve() if cfg.ca_file else None
     if ca and not ca.is_file():
         raise JobError(f"ca_file not found: {ca}")
+    return ca
+
+
+def pick_backend(name, unsafe, err):
+    backend = choose("none") if unsafe else choose(name)
+    if backend.name == "none" and not unsafe:
+        raise JobError("backend 'none' runs without a sandbox; pass --unsafe-no-sandbox to confirm")
+    if backend.name == "none":
+        err("kapsul: WARNING: running WITHOUT a sandbox. The agent has your full user rights, network and files.")
+    return backend
+
+
+def run(job: Job, cfg, log=print, err=lambda m: print(m, file=sys.stderr), report=None) -> int:
+    """Runs one job. If `report` (a dict) is given, it is filled with a machine-readable summary."""
+    report = {} if report is None else report
+    model = job.model or cfg.model
+    job.job_id = job.job_id or new_job_id()
+    if not JOB_RE.fullmatch(job.job_id):
+        raise JobError(f"invalid job id (letters, digits, '.', '_', '-'; max 64): {job.job_id}")
+    ca = common_checks(cfg)
+    token = config_mod.load_token()
+    if not token:
+        raise JobError("Evren token not found: run `kapsul init` or set EVREN_API_KEY")
 
     day = quota.quota_day(cfg.quota_reset)
     used = quota.used_on(day)
     if quota.over_threshold(used, cfg.daily_quota, cfg.quota_threshold):
         raise JobError(f"local quota threshold reached ({used:,} / {cfg.daily_quota:,} tokens today); job not started", 3)
 
-    backend = choose(job.backend or cfg.backend) if not job.unsafe else choose("none")
-    if backend.name == "none" and not job.unsafe:
-        raise JobError("backend 'none' runs without a sandbox; pass --unsafe-no-sandbox to confirm")
-    if backend.name == "none":
-        err("kapsul: WARNING: running WITHOUT a sandbox. The agent has your full user rights, network and files.")
+    backend = pick_backend(job.backend or cfg.backend, job.unsafe, err)
 
     lay = prepare_worktree(job, cfg)
     check_layout(lay, cfg)
@@ -108,7 +122,9 @@ def run(job: Job, cfg, log=print, err=lambda m: print(m, file=sys.stderr)) -> in
         raise JobError(f"{cfg.max_concurrent} Evren jobs already running ({holders}); the gateway allows about "
                        f"{cfg.max_concurrent} concurrent requests. Try again later.", 3)
 
-    env = claude.environment(cfg.base_url, cfg.model)
+    report.update({"job": job.job_id, "worktree": str(lay.worktree), "branch": lay.branch,
+                   "main_repo": str(lay.main_repo), "model": model, "backend": backend.name})
+    env = claude.environment(cfg.base_url, model)
     env.update(claude.profile_env(profiles, lay.worktree))
     env.update(git_identity(lay))
     spec = RunSpec(job=job.job_id, layout=lay,
@@ -116,7 +132,7 @@ def run(job: Job, cfg, log=print, err=lambda m: print(m, file=sys.stderr)) -> in
                    env=env, secret_env={"ANTHROPIC_AUTH_TOKEN": token}, endpoint=cfg.endpoint,
                    task=job.task.encode("utf-8"), ca_file=ca, image=cfg.image, memory=cfg.memory, cpus=cfg.cpus)
 
-    log(f"kapsul: job {job.job_id} | backend {backend.name} | model {cfg.model} | profiles "
+    log(f"kapsul: job {job.job_id} | backend {backend.name} | model {model} | profiles "
         f"{', '.join(profiles) or '-'} | max turns {turns}")
     log(f"kapsul: worktree {lay.worktree} (branch {lay.branch})")
     (lay.common / "hooks").mkdir(exist_ok=True)   # exists before the snapshot; sandboxes keep it read-only
@@ -131,6 +147,7 @@ def run(job: Job, cfg, log=print, err=lambda m: print(m, file=sys.stderr)) -> in
                 result = None
     finally:
         code = integrity_check(lay, before, err)
+        report["integrity"] = code
 
     if interrupted:
         err(f"kapsul: job {job.job_id} interrupted")
@@ -141,11 +158,12 @@ def run(job: Job, cfg, log=print, err=lambda m: print(m, file=sys.stderr)) -> in
         tail = (result.stderr or result.stdout).strip().splitlines()[-20:]
         if tail:
             err("\n".join(tail))
+        report.update({"exit_code": result.returncode or 1, "error": True, "result": "\n".join(tail)})
         return result.returncode or 1
     usage = quota.usage_from_result(data)
     counted = usage["input_tokens"] + usage["output_tokens"]
     quota.record({"day": day, "time": datetime.datetime.now().isoformat(timespec="seconds"), "job": job.job_id,
-                  "model": cfg.model, "backend": backend.name, **usage, "counted": counted,
+                  "model": model, "backend": backend.name, **usage, "counted": counted,
                   "turns": data.get("num_turns"), "error": bool(data.get("is_error")),
                   "duration_ms": data.get("duration_ms"), "worktree": str(lay.worktree)})
     print(data.get("result") or "", flush=True)
@@ -155,9 +173,30 @@ def run(job: Job, cfg, log=print, err=lambda m: print(m, file=sys.stderr)) -> in
         f"{used + counted:,} / {cfg.daily_quota:,}" + (f"; {len(denials)} tool calls denied" if denials else "")
         + (" | ERROR" if data.get("is_error") else ""))
     log(f"kapsul: review:  git -C \"{lay.main_repo}\" log -p HEAD..{lay.branch}")
-    if code:
-        return code
-    return 1 if data.get("is_error") else 0
+    exit_code = code or (1 if data.get("is_error") else 0)
+    report.update({"exit_code": exit_code, "error": bool(data.get("is_error")), "result": data.get("result") or "",
+                   "counted": counted, "turns": data.get("num_turns"), "denied": len(denials)})
+    return exit_code
+
+
+def exec_in_sandbox(worktree, argv, cfg, log=print, err=lambda m: print(m, file=sys.stderr), timeout_note=""):
+    """Runs a plain command (e.g. the project's tests) in the sandbox for an existing worktree: no model, no
+    token. Agent-written code must never run outside the sandbox. Returns (exit code, combined output)."""
+    ca = common_checks(cfg)
+    backend = pick_backend(cfg.backend, False, err)
+    lay = gitinfo.layout(worktree)
+    check_layout(lay, cfg)
+    profiles = claude.resolve_profiles(lay.worktree, cfg.profiles)
+    env = {"GIT_TERMINAL_PROMPT": "0", **claude.profile_env(profiles, lay.worktree), **git_identity(lay)}
+    spec = RunSpec(job="exec", layout=lay, command=list(argv), env=env, secret_env={}, endpoint=cfg.endpoint,
+                   task=b"", ca_file=ca, image=cfg.image, memory=cfg.memory, cpus=cfg.cpus)
+    (lay.common / "hooks").mkdir(exist_ok=True)
+    before = gitinfo.snapshot(lay)
+    try:
+        result = backend.run(spec, log=log)
+    finally:
+        integrity = integrity_check(lay, before, err)
+    return (integrity or result.returncode), (result.stdout + result.stderr)
 
 
 def integrity_check(lay, before, err) -> int:

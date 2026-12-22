@@ -11,4 +11,7 @@ First open-source release, based on the private `evren-ajan` scripts.
 - Automatic worktree + branch per job; protected-branch guard; git integrity check after each run.
 - Tool profiles detected from the project (go, node, python, rust, make).
 - Local usage log, daily quota threshold, concurrency limit.
+- Backlog mode: `kapsul tasks`, `kapsul queue`, `kapsul review` (show/approve/reject/done/drop) with label
+  routing, priority labels, in-sandbox checks, retry with the failure output, escalation, draft PRs; GitHub
+  Issues or local markdown as the source; `/kapsul` Claude Code skill (`kapsul skill install`).
 - Model menu in `kapsul init` from the gateway's `/v1/models`; `kapsul models`; `kapsul run --model`.

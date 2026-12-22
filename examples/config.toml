@@ -22,3 +22,24 @@ protected_branches = ["main", "master", "dev", "develop"]
 worktree_root = ""                     # default: <repo>.kapsul/ next to the repository
 extra_allowed_tools = []               # e.g. ["Bash(task:*)"]
 extra_disallowed_tools = []
+
+[queue]                                # used by `kapsul queue`
+check_command = ""                     # test command run in the sandbox after each job; "" = detect (make test, go test, npm test, cargo test)
+retries = 1                            # extra rounds for the same model when the check fails (with the failure output)
+escalate_model = ""                    # one more round with a stronger Evren model; "" = hand over to Claude
+priority_labels = ["p0", "critical", "p1", "high", "p2", "medium", "p3", "low"]
+task_turns = 40
+
+# Label routing: the first rule whose labels match an issue label wins. model = "claude" keeps the task for
+# Claude (not delegated). A rule without labels matches everything; put it last. Without a match: [evren] model.
+[[routes]]
+labels = ["security", "architecture", "design", "breaking-change"]
+model = "claude"
+
+[[routes]]
+labels = ["bug"]
+model = "deepseek-v4.1-flash"
+
+[[routes]]
+labels = ["feature", "enhancement"]
+model = "glm-4.6"                      # example: pick real names from `kapsul models`

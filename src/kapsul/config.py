@@ -17,6 +17,12 @@ DEFAULT_ENDPOINT = "evren-llmapi.ssyz.org.tr:443"
 DEFAULT_MODEL = "deepseek-v4.1-flash"
 DEFAULT_IMAGE = "kapsul-agent:latest"
 BACKENDS = ("auto", "docker", "podman", "macos", "none")
+CLAUDE = "claude"
+DEFAULT_PRIORITY_LABELS = ["p0", "critical", "p1", "high", "p2", "medium", "p3", "low"]
+DEFAULT_ROUTES = [
+    {"labels": ["security", "architecture", "design", "breaking-change"], "model": CLAUDE},
+    {"labels": ["review", "question", "discussion"], "model": CLAUDE},
+]
 
 
 class ConfigError(Exception):
@@ -44,6 +50,14 @@ class Config:
     worktree_root: str = ""            # where `kapsul run` creates worktrees; default: <repo>.kapsul next to the repo
     extra_allowed_tools: list = field(default_factory=list)
     extra_disallowed_tools: list = field(default_factory=list)
+    # [queue]
+    check_command: str = ""            # run in the sandbox after each job, e.g. "go test ./..."; "" = detect
+    retries: int = 1                   # extra rounds for the same model when the check fails
+    escalate_model: str = ""           # model for one more round after retries; "" = hand over to Claude
+    priority_labels: list = field(default_factory=lambda: list(DEFAULT_PRIORITY_LABELS))
+    task_turns: int = 40               # turn limit for queued tasks
+    # [[routes]]: label rules, first match wins; model "claude" = not delegated, Claude does it in the session
+    routes: list = field(default_factory=lambda: [dict(r) for r in DEFAULT_ROUTES])
 
     @property
     def endpoint_host(self) -> str:
@@ -59,6 +73,7 @@ SECTIONS = {
     "evren": ["endpoint", "model", "daily_quota", "quota_threshold", "quota_reset", "max_concurrent", "ca_file"],
     "run": ["backend", "max_turns", "profiles", "image", "memory", "cpus", "protected_branches", "worktree_root",
             "extra_allowed_tools", "extra_disallowed_tools"],
+    "queue": ["check_command", "retries", "escalate_model", "priority_labels", "task_turns"],
 }
 
 ENV = {
@@ -116,12 +131,28 @@ def load(path: Path | None = None, env=None) -> Config:
                 if key not in keys:
                     raise ConfigError(f"{path}: unknown key [{section}] {key}")
                 setattr(cfg, key, _coerce(key, value))
+        if "routes" in data:
+            cfg.routes = _routes(data["routes"], path)
     for var, key in ENV.items():
         if env.get(var):
             setattr(cfg, key, _coerce(key, env[var]))
     cfg.endpoint = normalize_endpoint(cfg.endpoint) if cfg.endpoint else ""
     validate(cfg)
     return cfg
+
+
+def _routes(value, path):
+    if not isinstance(value, list):
+        raise ConfigError(f"{path}: routes must be a list of [[routes]] tables")
+    out = []
+    for i, r in enumerate(value, 1):
+        if not isinstance(r, dict) or set(r) - {"labels", "model"} or not r.get("model"):
+            raise ConfigError(f"{path}: [[routes]] #{i} needs `model` and optional `labels` (nothing else)")
+        labels = r.get("labels", [])
+        if isinstance(labels, str):
+            labels = [labels]
+        out.append({"labels": [str(x).lower() for x in labels], "model": str(r["model"])})
+    return out
 
 
 def validate(cfg: Config):
@@ -131,8 +162,8 @@ def validate(cfg: Config):
         raise ConfigError(f"quota_reset must be HH:MM: {cfg.quota_reset!r}")
     if not 0 <= cfg.quota_threshold <= 1:
         raise ConfigError("quota_threshold must be between 0 and 1")
-    if cfg.max_turns < 1 or cfg.max_concurrent < 0:
-        raise ConfigError("max_turns must be >= 1 and max_concurrent >= 0")
+    if cfg.max_turns < 1 or cfg.max_concurrent < 0 or cfg.task_turns < 1 or cfg.retries < 0:
+        raise ConfigError("max_turns and task_turns must be >= 1; max_concurrent and retries >= 0")
 
 
 def load_token(env=None, credentials=True) -> str:
@@ -165,6 +196,10 @@ def dump(cfg: Config) -> str:
         out.append(f"[{section}]")
         out += [f"{k} = {_toml_value(getattr(cfg, k))}" for k in keys]
         out.append("")
+    out.append("# Routing rules for `kapsul queue`: first match on an issue label wins. model = \"claude\" keeps the")
+    out.append("# task for Claude itself. A rule without labels matches everything (put it last).")
+    for r in cfg.routes:
+        out += ["[[routes]]", f"labels = {_toml_value(r.get('labels', []))}", f"model = {_toml_value(r['model'])}", ""]
     return "\n".join(out)
 
 

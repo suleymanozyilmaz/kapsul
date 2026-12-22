@@ -70,6 +70,33 @@ git worktree remove ../myrepo.kapsul/20261222-101500
 
 `kapsul usage` shows today's usage against the quota and the jobs that ran.
 
+## Backlog: delegate to Evren, review with Claude
+
+With many issues, hand the routine ones (bug fixes, small features) to cheaper Evren models and let Claude only
+review the results. This saves Claude tokens.
+
+```text
+kapsul tasks github            # plan: priority (from labels) + model (from rules)
+kapsul queue github            # delegate → test in the sandbox → retry with the failure → escalate if set
+kapsul review show gh-42       # the compact package Claude reads: task, agent report, check, diff
+kapsul review approve gh-42    # pushes the branch, opens a draft PR
+kapsul review reject gh-42 -m "Also handle the empty list"     # one more Evren round
+```
+
+- **Sources:** `github` (open issues of the current repo), `github:owner/repo`, or a local markdown file or
+  directory ([examples/tasks.md](examples/tasks.md)).
+- **Routing:** `[[routes]]` rules in the config; the first rule matching an issue label wins, for example
+  `bug` → deepseek, `feature` → glm, `security`/`architecture` → `claude`. Tasks routed to `claude` are not
+  delegated: Claude does them in the session.
+- **Priority:** from labels `p0` > `critical` > `p1` > `high` > `p2` > ...; tasks run in that order, at most 2 at
+  a time.
+- **Pre-check:** the project's tests (`make test`, `go test ./...`, `npm test`, `cargo test`, or
+  `check_command`) run **inside the sandbox**. On failure, the agent gets one more round on the same branch with
+  the failure output; with `escalate_model` set, the last round uses that model.
+- **With Claude Code:** `kapsul skill install` adds the `/kapsul` skill. In Claude Code, type `/kapsul github`:
+  Claude shows the plan, asks for your go-ahead, runs the queue, does the `claude`-routed tasks itself, and
+  reviews the results from the packages only. It also asks before opening draft PRs.
+
 ## Configuration
 
 `kapsul init` writes the config file. `kapsul doctor` prints where it is: `~/.config/kapsul/config.toml` on Linux and macOS, `%APPDATA%\kapsul\config.toml` on Windows. Every setting is documented in [examples/config.toml](examples/config.toml).

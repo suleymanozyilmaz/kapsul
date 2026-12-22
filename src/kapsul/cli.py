@@ -8,7 +8,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from kapsul import __version__, claude, config as config_mod, evren, gitinfo, paths, quota, runner
+import json
+
+from kapsul import __version__, claude, config as config_mod, evren, gitinfo, paths, quota, review, runner
+from kapsul import tasks as tasks_mod, workqueue
 from kapsul.sandbox import BackendUnavailable, choose, engine_running, macos_available
 
 EPILOG = """examples:
@@ -20,6 +23,12 @@ EPILOG = """examples:
   kapsul run task.md --model NAME          use another model for one job
   kapsul usage                             today's token usage against the daily quota
   kapsul doctor                            check that everything is in place
+
+backlog (delegate to Evren, review with Claude):
+  kapsul tasks github                      plan the open issues: priority and routed model
+  kapsul queue tasks.md                    delegate, check in the sandbox, retry
+  kapsul review list | show ID | approve ID | reject ID -m "..."
+  kapsul skill install                     /kapsul skill for Claude Code
 """
 
 
@@ -114,15 +123,121 @@ def read_task(args):
 
 def cmd_run(args):
     cfg = config_mod.load()
-    if args.model:
-        cfg.model = args.model
     task = read_task(args)
     if not task.strip():
         raise runner.JobError("the task is empty")
     job = runner.Job(task=task, job_id=args.id or "", worktree=args.worktree or "", repo=args.repo, base=args.base,
                      max_turns=args.max_turns or 0, backend=args.backend or "", profiles=tuple(args.profile or ()),
-                     unsafe=args.unsafe_no_sandbox)
-    return runner.run(job, cfg, log=_out)
+                     unsafe=args.unsafe_no_sandbox, model=args.model or "")
+    report = {}
+    try:
+        return runner.run(job, cfg, log=_out, report=report)
+    finally:
+        if args.result_file:
+            Path(args.result_file).write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
+
+
+# --- tasks / queue / review ----------------------------------------------------------------------------------------
+
+def _main_repo(path):
+    try:
+        return gitinfo.layout(path).main_repo
+    except gitinfo.GitError:
+        raise runner.JobError(f"{Path(path).resolve()} is not a git repository")
+
+
+def _ids(value):
+    return {x.strip() for x in (value or "").split(",") if x.strip()}
+
+
+def _plan(args, cfg, main_repo):
+    items = tasks_mod.load(args.source, cwd=main_repo, labels=args.label or (), limit=args.limit)
+    plan = tasks_mod.plan(items, cfg)
+    only = _ids(getattr(args, "only", ""))
+    return [row for row in plan if not only or row[0].id in only]
+
+
+def cmd_tasks(args):
+    cfg = config_mod.load()
+    main_repo = _main_repo(args.repo)
+    plan = _plan(args, cfg, main_repo)
+    if not plan:
+        print("no tasks")
+        return 0
+    w = max(4, *(len(t.id) for t, _, _ in plan))
+    print(f"{'id':{w}} {'prio':8} {'model':24} {'status':11} title")
+    for t, model, rank in plan:
+        st = workqueue.load_state(main_repo, t.id)
+        print(f"{t.id:{w}} {tasks_mod.priority_name(rank, cfg):8} {model[:24]:24} "
+              f"{(st or {}).get('status', '-'):11} {t.title[:70]}")
+    delegated = sum(1 for _, m, _ in plan if not tasks_mod.is_claude(m))
+    print(f"\n{delegated} to Evren, {len(plan) - delegated} for Claude. Run: kapsul queue {args.source}")
+    return 0
+
+
+def cmd_queue(args):
+    cfg = config_mod.load()
+    if args.check is not None:
+        cfg.check_command = args.check
+    main_repo = _main_repo(args.repo)
+    plan = _plan(args, cfg, main_repo)
+    if args.dry_run:
+        return cmd_tasks(args)
+    todo = workqueue.enqueue(plan, main_repo, args.base, redo=_ids(args.redo), say=_out)
+    if not todo:
+        _out("kapsul: nothing to delegate (see `kapsul review list`; use --redo ID to run a task again)")
+        return 0
+    _out(f"kapsul: delegating {len(todo)} task(s), {cfg.max_concurrent or 1} at a time")
+    workqueue.run(todo, cfg, say=_out, backend=args.backend or "")
+    return cmd_review_list(args)
+
+
+def cmd_review_list(args):
+    main_repo = _main_repo(args.repo)
+    states = workqueue.all_states(main_repo)
+    show_all = getattr(args, "all", False)
+    shown = [s for s in states if show_all or s["status"] in workqueue.OPEN]
+    if not shown:
+        print("no open tasks" + ("" if show_all else " (--all shows closed ones)"))
+        return 0
+    w = max(4, *(len(s["task"]["id"]) for s in shown))
+    print(f"{'id':{w}} {'status':11} {'model':22} {'tries':5} {'tokens':>8}  title")
+    for s in shown:
+        tokens = sum(int(a.get("counted") or 0) for a in s.get("attempts") or [])
+        print(f"{s['task']['id']:{w}} {s['status']:11} {s['model'][:22]:22} {len(s.get('attempts') or []):5} "
+              f"{tokens:>8,}  {s['task']['title'][:60]}" + (f"  {s['pr']}" if s.get("pr") else ""))
+    return 0
+
+
+def cmd_review(args):
+    if args.action == "list":
+        return cmd_review_list(args)
+    if not args.id:
+        raise runner.JobError(f"kapsul review {args.action} needs a task id")
+    main_repo = _main_repo(args.repo)
+    st = review.get(main_repo, args.id)
+    if args.action == "show":
+        print(review.pack(st))
+    elif args.action == "approve":
+        url = review.approve(st, open_pr=not args.no_pr, remote=args.remote)
+        _out(f"kapsul: {args.id} approved" + (f": draft PR {url}" if url else " (no PR opened)"))
+    elif args.action == "reject":
+        cfg = config_mod.load()
+        review.reject(st, args.message or "", cfg, model=args.model or "", say=_out, backend=args.backend or "")
+        _out(f"kapsul: {args.id} is now '{st['status']}'")
+    elif args.action in ("done", "drop"):
+        review.close(st, "done" if args.action == "done" else "dropped", clean=args.clean)
+        _out(f"kapsul: {args.id} closed ({st['status']})")
+    return 0
+
+
+def cmd_skill(args):
+    target = (Path(args.repo).resolve() / ".claude" if args.project else Path.home() / ".claude") / "skills" / "kapsul"
+    target.mkdir(parents=True, exist_ok=True)
+    src = Path(__file__).resolve().parent / "data" / "SKILL.md"
+    (target / "SKILL.md").write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+    _out(f"kapsul: Claude Code skill installed at {target / 'SKILL.md'}; use /kapsul in Claude Code")
+    return 0
 
 
 # --- usage ---------------------------------------------------------------------------------------------------------
@@ -280,7 +395,47 @@ def parser():
     p.add_argument("--profile", action="append", choices=sorted(claude.PROFILES),
                    help="tool profile, repeatable (default: detected from project files)")
     p.add_argument("--unsafe-no-sandbox", action="store_true", help="run without any sandbox (not recommended)")
+    p.add_argument("--result-file", help=argparse.SUPPRESS)
     p.set_defaults(func=cmd_run)
+
+    def source_args(p):
+        p.add_argument("source", help="'github', 'github:owner/repo', or a markdown file/directory of tasks")
+        p.add_argument("--label", action="append", help="only tasks with this label (repeatable)")
+        p.add_argument("--limit", type=int, default=50, help="at most this many tasks (default 50)")
+        p.add_argument("--only", help="comma-separated task ids")
+        p.add_argument("--repo", default=".", help="repository (default: .)")
+
+    p = sub.add_parser("tasks", help="list tasks with their priority and routed model")
+    source_args(p)
+    p.set_defaults(func=cmd_tasks)
+
+    p = sub.add_parser("queue", help="delegate tasks to Evren models, check and retry them")
+    source_args(p)
+    p.add_argument("--base", default="HEAD", help="start point for the task branches (default: HEAD)")
+    p.add_argument("--check", help="test command run in the sandbox after each job (default: detected)")
+    p.add_argument("--redo", help="comma-separated task ids to run again")
+    p.add_argument("--backend", choices=config_mod.BACKENDS)
+    p.add_argument("--dry-run", action="store_true", help="only show the plan")
+    p.set_defaults(func=cmd_queue)
+
+    p = sub.add_parser("review", help="review delegated tasks: list, show, approve, reject, done, drop")
+    p.add_argument("action", choices=["list", "show", "approve", "reject", "done", "drop"])
+    p.add_argument("id", nargs="?")
+    p.add_argument("-m", "--message", help="feedback for reject")
+    p.add_argument("--model", help="Evren model for reject (default: the task's model)")
+    p.add_argument("--no-pr", action="store_true", help="approve without pushing or opening a PR")
+    p.add_argument("--remote", default="origin", help="remote to push to (default: origin)")
+    p.add_argument("--clean", action="store_true", help="done/drop: also remove the worktree and branch")
+    p.add_argument("--all", action="store_true", help="list: include closed tasks")
+    p.add_argument("--backend", choices=config_mod.BACKENDS)
+    p.add_argument("--repo", default=".", help="repository (default: .)")
+    p.set_defaults(func=cmd_review)
+
+    p = sub.add_parser("skill", help="install the /kapsul skill for Claude Code")
+    p.add_argument("action", choices=["install"])
+    p.add_argument("--project", action="store_true", help="into this repo's .claude/ instead of ~/.claude/")
+    p.add_argument("--repo", default=".")
+    p.set_defaults(func=cmd_skill)
 
     p = sub.add_parser("models", help="list the models available on the Evren gateway")
     p.set_defaults(func=cmd_models)
@@ -317,7 +472,8 @@ def main(argv=None):
     except runner.JobError as e:
         _out(f"kapsul: {e}")
         return e.code
-    except (config_mod.ConfigError, BackendUnavailable, gitinfo.GitError, ValueError) as e:
+    except (config_mod.ConfigError, BackendUnavailable, gitinfo.GitError, tasks_mod.TaskError, review.ReviewError,
+            ValueError) as e:
         _out(f"kapsul: {e}")
         return 2
     except RuntimeError as e:

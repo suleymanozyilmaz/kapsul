@@ -77,6 +77,24 @@ kapsul usage
 # Quota day 2026-12-22 (resets at 03:00): 412,880 / 15,000,000 tokens counted
 ```
 
+## İş listesi: Evren'e devret, Claude'a kontrol ettir
+
+Elinizde çok sayıda issue varsa, rutin işleri (hata düzeltmeleri, küçük özellikler) Evren'deki ucuz modellere devredebilirsiniz. Claude yalnızca sonucu kontrol eder ve böylece Claude belirteçlerinden tasarruf edersiniz.
+
+```text
+kapsul tasks github            # plan: öncelik (etiketten) + hangi model (kuraldan)
+kapsul queue github            # devret → sandıkta test → başarısızsa çıktıyla tekrar → gerekirse üst model
+kapsul review show gh-42       # Claude'un okuduğu kısa paket: görev, ajan raporu, test sonucu, diff
+kapsul review approve gh-42    # dalı gönderir, taslak PR açar
+kapsul review reject gh-42 -m "Boş liste durumunu da ele al"   # Evren'e bir tur daha
+```
+
+- **Kaynak:** `github` (bulunduğunuz deponun açık issue'ları), `github:sahip/depo` ya da yerel bir markdown dosyası veya dizini. Biçim için [examples/tasks.md](examples/tasks.md) dosyasına bakın.
+- **Yönlendirme:** yapılandırmadaki `[[routes]]` kurallarıyla yapılır; issue etiketinin eşleştiği ilk kural geçerli olur. Örnek: `bug` → deepseek, `feature` → glm, `security`/`architecture` → `claude`. `claude`'a yönlendirilen işler devredilmez, onları Claude oturumda kendisi yapar.
+- **Öncelik:** `p0` > `critical` > `p1` > `high` > `p2` > ... etiketlerinden okunur; işler bu sırayla ve en fazla 2'si aynı anda yürütülür.
+- **Ön kontrol:** projenin testleri (`make test`, `go test ./...`, `npm test`, `cargo test` ya da `check_command`) **sandığın içinde** çalışır. Test geçmezse ajan, hata çıktısıyla aynı dalda bir tur daha dener. `escalate_model` verildiyse son tur o modelle yapılır.
+- **Claude Code ile:** `kapsul skill install` komutu `/kapsul` becerisini kurar. Claude Code'da `/kapsul github` yazdığınızda Claude planı gösterir, onayınızı alır, kuyruğu çalıştırır, `claude`'a yönlendirilen işleri kendisi yapar ve sonuçları yalnızca inceleme paketlerinden kontrol eder. Taslak PR açmadan önce de sizden onay ister.
+
 ## Yapılandırma
 
 `kapsul init` yapılandırma dosyasını oluşturur. Dosyanın yerini `kapsul doctor` gösterir: Linux ve macOS'ta `~/.config/kapsul/config.toml`, Windows'ta `%APPDATA%\kapsul\config.toml`. Bütün ayarlar [examples/config.toml](examples/config.toml) dosyasında açıklamalarıyla birlikte duruyor.
