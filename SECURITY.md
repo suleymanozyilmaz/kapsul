@@ -9,8 +9,8 @@ macos), OS and version, kapsul version and a minimal reproduction. You should ge
 
 ---
 
-kapsul bir sandıktır. Ajanın gizli bir bilgiyi okuyabildiği, Evren geçidi dışında ağa çıkabildiği, çalışma dizini
-dışına yazabildiği ya da sandık dışında sonradan çalışacak kod bırakabildiği her yol bir güvenlik açığıdır.
+kapsul, ajanı yalıtılmış bir ortamda (sandbox) çalıştırır. Ajanın gizli bir bilgiyi okuyabildiği, Evren geçidi dışında ağa çıkabildiği, çalışma dizini
+dışına yazabildiği ya da yalıtılmış ortamın dışında sonradan çalışacak kod bırakabildiği her yol bir güvenlik açığıdır.
 
 **Lütfen güvenlik açıkları için herkese açık bir issue açmayın.** Bu depodaki GitHub "Report a vulnerability"
 düğmesiyle (Security → Advisories) gizli olarak bildirin. Arka ucu (docker, podman, macos), işletim sistemi ve

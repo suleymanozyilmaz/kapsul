@@ -37,12 +37,12 @@
     </g>
   </g>
   <text x="350" y="104" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="56" font-weight="700" fill="#fff" letter-spacing="-1">kapsul</text>
-  <text x="352" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="17" fill="#E6E1FF">Rutin kodlama işlerini Evren'deki modellere yaptırın,</text>
-  <text x="352" y="166" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="17" fill="#E6E1FF">Claude'a yalnızca kontrol ettirin. Hepsi yalıtılmış bir sandıkta.</text>
+  <text x="352" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="17" fill="#E6E1FF">Planlama ve inceleme ana modelde,</text>
+  <text x="352" y="166" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="17" fill="#E6E1FF">rutin kodlama yardımcı modellerde. Hepsi yalıtılmış bir ortamda.</text>
   <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600">
     <rect x="352" y="186" width="72" height="24" rx="12" fill="#6E56CF" fill-opacity=".35" stroke="#9D8CF5" stroke-opacity=".7"/>
     <text x="388" y="202" text-anchor="middle" fill="#fff">Evren</text>
-    <text x="436" y="202" fill="#B9B2D9">→</text>
+    <text x="436" y="202" fill="#B9B2D9">+</text>
     <rect x="452" y="186" width="80" height="24" rx="12" fill="#D97757" fill-opacity=".30" stroke="#D97757" stroke-opacity=".8"/>
     <text x="492" y="202" text-anchor="middle" fill="#fff">Claude</text>
     <text x="548" y="202" font-weight="400" fill="#9F98C4">resmî değildir · MIT</text>
