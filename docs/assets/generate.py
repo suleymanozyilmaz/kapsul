@@ -22,11 +22,11 @@ def esc(s):
 # ------------------------------------------------------------------ hero banner
 def hero(lang):
     t = {
-        "tr": ("Rutin kodlama işlerini Evren'deki modellere yaptırın,",
-               "Claude'a yalnızca kontrol ettirin. Hepsi yalıtılmış bir sandıkta.",
+        "tr": ("Planlama ve inceleme ana modelde,",
+               "rutin kodlama yardımcı modellerde. Hepsi yalıtılmış bir ortamda.",
                "resmî değildir · MIT"),
-        "en": ("Have Evren's models do the routine coding work,",
-               "let Claude only review it. All inside an isolated sandbox.",
+        "en": ("Planning and review stay with the main model,",
+               "helper models do the routine coding. All in an isolated sandbox.",
                "unofficial · MIT"),
     }[lang]
     rnd = random.Random(7)
@@ -84,7 +84,7 @@ def hero(lang):
   <g font-family="{SANS}" font-size="12.5" font-weight="600">
     <rect x="352" y="186" width="72" height="24" rx="12" fill="{EVREN}" fill-opacity=".35" stroke="{EVREN_D}" stroke-opacity=".7"/>
     <text x="388" y="202" text-anchor="middle" fill="#fff">Evren</text>
-    <text x="436" y="202" fill="#B9B2D9">→</text>
+    <text x="436" y="202" fill="#B9B2D9">+</text>
     <rect x="452" y="186" width="80" height="24" rx="12" fill="{CLAUDE}" fill-opacity=".30" stroke="{CLAUDE}" stroke-opacity=".8"/>
     <text x="492" y="202" text-anchor="middle" fill="#fff">Claude</text>
     <text x="548" y="202" font-weight="400" fill="#9F98C4">{esc(t[2])}</text>
@@ -96,37 +96,38 @@ def hero(lang):
 # ------------------------------------------------------------------ flow diagram
 def flow(lang):
     L = {
-        "tr": dict(issues="50 issue", issues2="GitHub · tasks.md", rules="Etiket kuralları",
-                   sandbox="sandık", net="ağ: yalnızca Evren · .env gizli", test="test ✓",
-                   pkg="İnceleme paketi", p1="görev", p2="ajan raporu", p3="test sonucu", p4="diff",
-                   claude="Claude", claude2="inceler", pr="taslak PR", reject="geri bildirimle bir tur daha",
-                   bypass="security / architecture → Claude kendisi yapar", retry="test geçmezse hata çıktısıyla tekrar"),
-        "en": dict(issues="50 issues", issues2="GitHub · tasks.md", rules="Label rules",
-                   sandbox="sandbox", net="network: Evren only · .env hidden", test="test ✓",
-                   pkg="Review package", p1="task", p2="agent report", p3="test result", p4="diff",
-                   claude="Claude", claude2="reviews", pr="draft PR", reject="one more round with feedback",
-                   bypass="security / architecture → Claude does it itself", retry="failing test → retry with the output"),
+        "tr": dict(label="kapsul akışı", main="Ana model", role="planlar, dağıtır, inceler · bugün: Claude Code",
+                   own="security / architecture işleri burada kalır",
+                   s1="Planlar", s2="Dağıtır", s3="İnceler", s4="PR açar", ok="siz onaylarsınız",
+                   issues="50 issue", sandbox="yalıtılmış ortam", net="ağ: yalnızca Evren · .env gizli",
+                   retry="test geçmezse hata çıktısıyla tekrar", test="test ✓", pkg="İnceleme paketi",
+                   p=("görev", "ajan raporu", "test sonucu", "diff"), pr="taslak PR", reject="geri bildirimle", reject2="bir tur daha"),
+        "en": dict(label="kapsul flow", main="Main model", role="plans, delegates, reviews · today: Claude Code",
+                   own="security / architecture tasks stay here",
+                   s1="Plans", s2="Delegates", s3="Reviews", s4="Opens PR", ok="you approve",
+                   issues="50 issues", sandbox="sandbox", net="network: Evren only · .env hidden",
+                   retry="failing test → retry with the output", test="test ✓", pkg="Review package",
+                   p=("task", "agent report", "test result", "diff"), pr="draft PR", reject="one more round", reject2="with feedback"),
     }[lang]
-    jobs = [("#7", "deepseek"), ("#9", "glm"), ("#12", "deepseek")]
-    job_svg = []
-    for i, (n, m) in enumerate(jobs):
-        y = 150 + i * 46
-        job_svg.append(f'''
-    <g class="job" style="animation-delay:{i * .6:.1f}s">
-      <rect x="416" y="{y}" width="198" height="34" rx="17" class="card"/>
-      <circle cx="434" cy="{y + 17}" r="6" fill="{EVREN}"/>
-      <text x="447" y="{y + 22}" class="mono">{n}  {m}</text>
-      <rect x="548" y="{y + 7}" width="56" height="20" rx="10" class="ok"/>
-      <text x="576" y="{y + 21}" text-anchor="middle" class="oktext">{esc(L["test"])}</text>
-    </g>''')
-    chips = [("bug → deepseek", EVREN), ("feature → glm", EVREN), ("security → Claude", CLAUDE)]
-    chip_svg = []
-    for i, (txt, col) in enumerate(chips):
-        y = 162 + i * 40
-        chip_svg.append(f'<rect x="200" y="{y}" width="150" height="28" rx="14" fill="{col}" fill-opacity=".14" stroke="{col}" stroke-opacity=".7"/>'
-                        f'<text x="275" y="{y + 19}" text-anchor="middle" class="mono small">{esc(txt)}</text>')
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 432" width="960" height="432" role="img" aria-label="kapsul flow">
-  <title>kapsul: {esc(L["issues"])} → {esc(L["rules"])} → Evren ({esc(L["sandbox"])}) → {esc(L["pkg"])} → Claude → {esc(L["pr"])}</title>
+    steps = []
+    for n, (cx, w, txt) in enumerate([(90, 124, L["s1"]), (390, 220, L["s2"]), (680, 150, L["s3"]), (868, 124, L["s4"])], 1):
+        steps.append(f'''
+  <rect x="{cx - w / 2:g}" y="82" width="{w}" height="36" rx="18" class="step"/>
+  <text x="{cx}" y="105" text-anchor="middle" class="title">{n} · {esc(txt)}</text>''')
+    jobs = []
+    for i, (n, m) in enumerate([("#7", "deepseek"), ("#9", "glm"), ("#12", "deepseek")]):
+        y = 278 + i * 42
+        jobs.append(f'''
+  <g class="job" style="animation-delay:{i * .6:.1f}s">
+    <rect x="276" y="{y}" width="228" height="34" rx="17" class="card"/>
+    <circle cx="294" cy="{y + 17}" r="6" fill="{EVREN}"/>
+    <text x="308" y="{y + 22}" class="mono">{n}  {m}</text>
+    <rect x="438" y="{y + 7}" width="56" height="20" rx="10" class="ok"/>
+    <text x="466" y="{y + 21}" text-anchor="middle" class="oktext">{esc(L["test"])}</text>
+  </g>''')
+    parts = "".join(f'<text x="622" y="{306 + i * 25}" class="small">· {esc(p)}</text>' for i, p in enumerate(L["p"]))
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 476" width="960" height="476" role="img" aria-label="{esc(L["label"])}">
+  <title>{esc(L["label"])}: {esc(L["main"])} → Evren ({esc(L["sandbox"])}) → {esc(L["main"])} → {esc(L["pr"])}</title>
   <defs>
     <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" class="ahead"/>
@@ -138,11 +139,13 @@ def flow(lang):
   <style>
     text {{ font-family: {SANS}; fill: #1F2328; font-size: 14px; }}
     .mono {{ font-family: {MONO}; font-size: 12.5px; }}
-    .small {{ font-size: 12px; }}
+    .small {{ font-size: 13px; }}
     .muted {{ fill: #59636E; font-size: 12px; }}
     .title {{ font-weight: 600; font-size: 14.5px; }}
+    .head {{ font-weight: 700; font-size: 18px; }}
     .card {{ fill: #F6F8FA; stroke: #D0D7DE; }}
     .box {{ fill: #FFFFFF; stroke: #D0D7DE; }}
+    .step {{ fill: #FFFFFF; stroke: {CLAUDE}; stroke-width: 1.5; }}
     .ok {{ fill: #1A7F37; fill-opacity: .12; stroke: #1A7F37; stroke-opacity: .6; }}
     .oktext {{ fill: #1A7F37; font-size: 11.5px; font-weight: 600; }}
     .line {{ fill: none; stroke: #8C959F; stroke-width: 2; }}
@@ -153,13 +156,14 @@ def flow(lang):
     @keyframes march {{ to {{ stroke-dashoffset: -26 }} }}
     .job {{ animation: pulse 3.6s ease-in-out infinite; }}
     @keyframes pulse {{ 0%,100% {{ opacity: 1 }} 50% {{ opacity: .72 }} }}
-    .spin {{ animation: spin 24s linear infinite; transform-origin: 882px 196px; }}
+    .spin {{ animation: spin 24s linear infinite; transform-origin: 48px 48px; }}
     @keyframes spin {{ to {{ transform: rotate(360deg) }} }}
     @media (prefers-color-scheme: dark) {{
       text {{ fill: #E6EDF3; }}
       .muted {{ fill: #9198A1; }}
       .card {{ fill: #161B22; stroke: #30363D; }}
-      .box {{ fill: #0D1117; stroke: #30363D; }}
+      .box, .step {{ fill: #0D1117; }}
+      .box {{ stroke: #30363D; }}
       .ok {{ fill: #3FB950; stroke: #3FB950; fill-opacity: .14; }}
       .oktext {{ fill: #3FB950; }}
       .line {{ stroke: #6E7681; }}
@@ -169,64 +173,56 @@ def flow(lang):
     @media (prefers-reduced-motion: reduce) {{ .flow, .cflow, .job, .spin {{ animation: none }} }}
   </style>
 
-  <!-- bypass: tasks routed to Claude -->
-  <path d="M275 150 C275 60, 420 52, 600 52 S 882 70, 882 150" class="cflow" marker-end="url(#ahc)"/>
-  <text x="600" y="42" text-anchor="middle" class="muted">{esc(L["bypass"])}</text>
+  <!-- main model: the orchestrator, above everything it drives -->
+  <rect x="12" y="12" width="936" height="122" rx="18" fill="{CLAUDE}" fill-opacity=".12" stroke="{CLAUDE}" stroke-width="2"/>
+  <path class="spin" d="M48 28 L51 45 L68 48 L51 51 L48 68 L45 51 L28 48 L45 45 Z" fill="{CLAUDE}"/>
+  <text x="78" y="54" class="head">{esc(L["main"])}</text>
+  <text x="182" y="54">{esc(L["role"])}</text>
+  <text x="930" y="54" text-anchor="end" class="muted">{esc(L["own"])}</text>
+  {''.join(steps)}
 
-  <!-- 1 issues -->
-  <rect x="34" y="166" width="118" height="92" rx="10" class="card"/>
-  <rect x="27" y="173" width="118" height="92" rx="10" class="card"/>
-  <rect x="20" y="180" width="118" height="92" rx="10" class="box"/>
-  <text x="79" y="220" text-anchor="middle" class="title">{esc(L["issues"])}</text>
-  <text x="79" y="242" text-anchor="middle" class="muted">{esc(L["issues2"])}</text>
-  <path d="M146 226 L186 226" class="line flow" marker-end="url(#ah)"/>
+  <!-- 1 issues are read into the plan -->
+  <path d="M90 270 L90 126" class="line flow" marker-end="url(#ah)"/>
+  <rect x="38" y="274" width="118" height="92" rx="10" class="card"/>
+  <rect x="31" y="281" width="118" height="92" rx="10" class="card"/>
+  <rect x="24" y="288" width="118" height="92" rx="10" class="box"/>
+  <text x="83" y="328" text-anchor="middle" class="title">{esc(L["issues"])}</text>
+  <text x="83" y="350" text-anchor="middle" class="muted">GitHub · tasks.md</text>
 
-  <!-- 2 routing -->
-  <rect x="190" y="118" width="170" height="210" rx="12" class="box"/>
-  <text x="275" y="146" text-anchor="middle" class="title">{esc(L["rules"])}</text>
-  {''.join(chip_svg)}
-  <text x="275" y="300" text-anchor="middle" class="muted">p0 › p1 › p2 …</text>
-  <path d="M360 223 L398 223" class="line flow" marker-end="url(#ah)"/>
+  <!-- 2 dispatch by label, after the user's go-ahead -->
+  <path d="M330 118 L330 222" class="cflow" marker-end="url(#ahc)"/>
+  <text x="318" y="160" text-anchor="end" class="muted">✓ {esc(L["ok"])}</text>
+  <text x="318" y="182" text-anchor="end" class="mono">bug → deepseek</text>
+  <text x="318" y="202" text-anchor="end" class="mono">feature → glm</text>
 
-  <!-- 3 sandbox capsule -->
-  <rect x="402" y="96" width="226" height="254" rx="34" class="capsule"/>
-  <g transform="translate(424 116)">
+  <!-- isolated environment -->
+  <rect x="256" y="226" width="268" height="234" rx="34" class="capsule"/>
+  <g transform="translate(282 242)">
     <rect x="0" y="6" width="14" height="11" rx="2" fill="{EVREN}"/>
     <path d="M3 6 V3 a4 4 0 0 1 8 0 V6" fill="none" stroke="{EVREN}" stroke-width="2"/>
   </g>
-  <text x="446" y="129" class="title">Evren · {esc(L["sandbox"])}</text>
-  {''.join(job_svg)}
-  <text x="515" y="306" text-anchor="middle" class="muted">{esc(L["net"])}</text>
-  <text x="515" y="326" text-anchor="middle" class="muted">{esc(L["retry"])}</text>
-  <path d="M628 223 L662 223" class="line flow" marker-end="url(#ah)"/>
+  <text x="304" y="258" class="title">Evren · {esc(L["sandbox"])}</text>
+  {''.join(jobs)}
+  <text x="390" y="424" text-anchor="middle" class="muted">{esc(L["net"])}</text>
+  <text x="390" y="443" text-anchor="middle" class="muted">{esc(L["retry"])}</text>
 
-  <!-- 4 review package -->
-  <rect x="666" y="140" width="132" height="166" rx="10" class="box"/>
-  <text x="732" y="166" text-anchor="middle" class="title">{esc(L["pkg"])}</text>
-  <g class="mono small">
-    <text x="682" y="194">· {esc(L["p1"])}</text>
-    <text x="682" y="218">· {esc(L["p2"])}</text>
-    <text x="682" y="242">· {esc(L["p3"])}</text>
-    <text x="682" y="266">· {esc(L["p4"])}</text>
-  </g>
-  <path d="M798 210 L838 202" class="line flow" marker-end="url(#ah)"/>
+  <!-- 3 review package goes back up to the main model -->
+  <path d="M524 336 L600 336" class="line flow" marker-end="url(#ah)"/>
+  <rect x="604" y="250" width="152" height="150" rx="10" class="box"/>
+  <text x="680" y="278" text-anchor="middle" class="title">{esc(L["pkg"])}</text>
+  {parts}
+  <path d="M700 250 L700 126" class="line flow" marker-end="url(#ah)"/>
 
-  <!-- 5 Claude -->
-  <circle cx="882" cy="196" r="40" fill="{CLAUDE}" fill-opacity=".14" stroke="{CLAUDE}" stroke-width="2"/>
-  <g class="spin" fill="{CLAUDE}">
-    <path d="M882 172 L885 192 L905 196 L885 200 L882 220 L879 200 L859 196 L879 192 Z"/>
-  </g>
-  <text x="882" y="258" text-anchor="middle" class="title">{esc(L["claude"])}</text>
-  <text x="882" y="276" text-anchor="middle" class="muted">{esc(L["claude2"])}</text>
+  <!-- rejected work goes back into the isolated environment -->
+  <path d="M640 118 C640 196, 470 150, 470 222" class="cflow" marker-end="url(#ahc)"/>
+  <text x="580" y="196" class="muted">{esc(L["reject"])}</text>
+  <text x="580" y="212" class="muted">{esc(L["reject2"])}</text>
 
-  <!-- 6 draft PR -->
-  <path d="M882 284 L882 318" class="line flow" marker-end="url(#ah)"/>
-  <rect x="832" y="322" width="100" height="34" rx="17" class="ok"/>
-  <text x="882" y="344" text-anchor="middle" class="oktext" style="font-size:13px">{esc(L["pr"])}</text>
-
-  <!-- reject loop back into the sandbox -->
-  <path d="M850 222 C 820 300, 780 392, 640 392 L 560 392 C 530 392, 515 380, 515 354" class="cflow" marker-end="url(#ahc)"/>
-  <text x="690" y="412" text-anchor="middle" class="muted">reject -m · {esc(L["reject"])}</text>
+  <!-- 4 draft PR, after the user's go-ahead -->
+  <path d="M868 118 L868 298" class="cflow" marker-end="url(#ahc)"/>
+  <text x="858" y="182" text-anchor="end" class="muted">✓ {esc(L["ok"])}</text>
+  <rect x="806" y="302" width="124" height="40" rx="20" class="ok"/>
+  <text x="868" y="327" text-anchor="middle" class="oktext" style="font-size:14px">{esc(L["pr"])}</text>
 </svg>
 '''
 

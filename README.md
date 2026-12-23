@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/hero.svg" width="880" alt="kapsul: Rutin kodlama işlerini Evren'deki modellere yaptırın, Claude'a yalnızca kontrol ettirin. Hepsi yalıtılmış bir sandıkta.">
+  <img src="docs/assets/hero.svg" width="880" alt="kapsul: Planlama ve inceleme ana modelde, rutin kodlama yardımcı modellerde. Hepsi yalıtılmış bir ortamda.">
 </p>
 
 <p align="center">
@@ -15,26 +15,35 @@
 
 ## Ne işe yarar?
 
-Claude Code ile çalışırken belirteçlerin çoğu rutin işlere gider: küçük hata düzeltmeleri, basit özellikler, test güncellemeleri. kapsul bu işleri [Evren LLM geçidindeki](https://evren.ssyz.org.tr) modellere (ör. `deepseek-v4.1-flash`) devreder. Claude'a yalnızca iki iş bırakır: zor işleri yapmak ve sonuçları kısa bir inceleme paketinden kontrol etmek.
+Claude Code ile çalışırken belirteçlerin çoğu rutin işlere gider: küçük hata düzeltmeleri, basit özellikler, test güncellemeleri. kapsul bu işleri [Evren LLM geçidindeki](https://evren.ssyz.org.tr) modellere (ör. `deepseek-v4.1-flash`) devreder. Planlama, zor işler ve sonuçların kısa bir paketten incelenmesi ana modelde (bugün Claude) kalır.
 
 <p align="center">
-  <img src="docs/assets/flow.svg" width="900" alt="Akış: 50 issue → etiket kuralları (bug → deepseek, feature → glm, security → Claude) → Evren modelleri işleri sandıkta yapar ve test eder → inceleme paketi (görev, ajan raporu, test sonucu, diff) → Claude inceler → taslak PR. Beğenilmeyen iş geri bildirimle sandığa döner; security/architecture işlerini Claude kendisi yapar.">
+  <img src="docs/assets/flow.svg" width="900" alt="Akış: 1) Ana model (bugün Claude Code) 50 issue'yu okuyup planlar. 2) Onayınızla işleri etiket kurallarına göre (bug → deepseek, feature → glm) Evren modellerine dağıtır; modeller işi yalıtılmış ortamda yapar ve test eder. 3) Ana model inceleme paketini (görev, ajan raporu, test sonucu, diff) inceler; beğenmediği işi geri bildirimle bir tur daha yaptırır. 4) Onayınızla taslak PR açar. security/architecture işleri ana modelde kalır.">
 </p>
 
-Bu sırada ajan güvenli bir sandıkta çalışır. Yalnızca kendi git çalışma dizinine yazabilir. Ağda yalnızca Evren geçidine ulaşabilir. `.env`, `~/.ssh` gibi kimlik bilgilerini göremez ve git kancası yerleştiremez.
+Bu sırada ajan, bilgisayarınızın geri kalanından ayrılmış **yalıtılmış bir ortamda (sandbox)** çalışır: projenin ona ayrılan kopyasında kod yazar ve test eder, ama şifrelerinize ve internetin geri kalanına ulaşamaz.
 
 İki şekilde kullanılır:
-- **İş listesi kipi:** GitHub issue'larını ya da bir markdown dosyasındaki görevleri dağıtır, test eder ve incelemeye hazırlar. Claude Code'daki `/kapsul` becerisiyle bütün süreci Claude yönetir.
-- **Tek iş:** `kapsul run -m "şu testi düzelt"` komutu tek bir görevi bir Evren modeliyle sandıkta çalıştırır.
+- **İş listesi kipi:** GitHub issue'larını ya da bir markdown dosyasındaki görevleri dağıtır, test eder ve incelemeye hazırlar. Claude Code'daki `/kapsul` becerisiyle bütün süreç tek bir oturumdan yürütülür.
+- **Tek iş:** `kapsul run -m "şu testi düzelt"` komutu tek bir görevi bir Evren modeliyle yalıtılmış ortamda çalıştırır.
 
-## Neden sandık?
+## Yalıtılmış ortam (sandbox) nedir?
 
-Claude Code'un araç izin listesi tek başına güvenlik sınırı sayılmaz. İzinli komutlar (`make`, `npm run`, `go test`) projedeki kodu sizin yetkinizle çalıştırır. Bu yüzden bir istem enjeksiyonu `.env` dosyanızı okuyabilir, ağa çıkabilir ya da git kancası yerleştirebilir. Kodu başka bir model yazdığında bu risk daha da büyür. kapsul sınırı işletim sistemi düzeyine taşır ve ajanın yazdığı kodu sandığın dışında hiçbir zaman çalıştırmaz. Ayrıntılar [güvenlik modeli](docs/guvenlik.md) belgesinde.
+Kodu yazan yapay zekâ ajanını, bilgisayarınızda çalışan bir misafir gibi düşünün. kapsul ona evin anahtarını vermez; içinde yalnızca işine yarayan şeylerin olduğu kapalı bir oda verir. Teknik olarak bu oda bir Docker/Podman konteyneri ya da macOS'un yerleşik `sandbox-exec` korumasıdır.
+
+| Ajan şunları yapabilir | Ajan şunları yapamaz |
+|---|---|
+| Projenin kendisine ayrılan kopyasında dosya okuyup yazmak | Ana proje dizininize ya da diğer dosyalarınıza yazmak |
+| Testleri çalıştırmak, kendi dalına commit atmak | Git kancası yerleştirip sonradan sizin yetkinizle kod çalıştırmak |
+| Evren geçidindeki modelle konuşmak | İnternette başka bir adrese ulaşmak |
+| | `.env`, `~/.ssh`, `~/.aws` gibi gizli bilgileri okumak |
+
+**Neden gerekli?** Claude Code'un araç izin listesi tek başına güvenlik sınırı sayılmaz. İzinli komutlar (`make`, `npm run`, `go test`) projedeki kodu sizin yetkinizle çalıştırır. Bir issue'ya ya da dosyaya gizlenmiş kötü niyetli bir talimat (istem enjeksiyonu) bu yolla `.env` dosyanızı okuyabilir ya da ağa çıkabilir. Kodu başka bir model yazdığında bu risk daha da büyür. kapsul sınırı işletim sistemi düzeyine taşır ve ajanın yazdığı kodu bu ortamın dışında hiçbir zaman çalıştırmaz. Ayrıntılar ve bilinen sınırlar [güvenlik modeli](docs/guvenlik.md) belgesinde.
 
 ```text
 kapsul run gorev.md
   ├─ yeni dal ve çalışma dizini:  ../projem.kapsul/<iş>  (kapsul/<iş>)
-  ├─ sandık:  Docker/Podman konteyneri  ya da  macOS sandbox-exec
+  ├─ yalıtılmış ortam:  Docker/Podman konteyneri  ya da  macOS sandbox-exec
   │    ├─ ağ:     yalnızca süzgeçli vekil → Evren geçidi
   │    ├─ yazma:  yalnızca çalışma dizini + kendi dalı
   │    └─ gizli:  .env, secrets/, ~/.ssh, ~/.aws ... görünmez
@@ -42,14 +51,33 @@ kapsul run gorev.md
   └─ sonuç + kullanım kaydı + git bütünlük denetimi
 ```
 
+## Neden tek bir modele bağlı kalmıyoruz?
+
+OpenAI, Anthropic ve Google gibi sağlayıcıların öncü (frontier) modelleri çok yeteneklidir ve kötüye kullanımı önlemek için güvenlik önlemleriyle gelir. Bu önlemler gereklidir, ama siber güvenlik alanında bazen zararsız ve meşru işlere de takılabilir: kendi kodunuzdaki bir açığı düzeltmek, bir güvenlik testi yazmak ya da bir günlük kaydını çözümlemek gibi. Kurum içinde (on-prem) çalıştırılan modeller, kuralları kurumun kendi ihtiyacına göre belirlenebildiği için bu tür işlerde daha uygun olabilir.
+
+Bu yüzden doğru yaklaşımın tek bir modele bağlanmak değil, **her işi ona uygun modele vermek** olduğunu düşünüyoruz. kapsul bugün Claude ve Evren Platformu ile çalışır; ilerleyen sürümlerde başka sağlayıcıları ve kurum içi modelleri de destekleyebilir.
+
+- Bugün hangi işin hangi modele gideceğini [`[[routes]]` kurallarıyla](examples/config.toml) siz belirlersiniz. Örnek yapılandırma `security` etiketli işleri Claude'a bırakır; isterseniz bir Evren modeline yönlendirebilirsiniz.
+- Evren geçidinin de kendi içerik süzgeci vardır ve güvenlikle ilgili bazı istemleri reddedebilir.
+- kapsul hiçbir modelin ya da platformun güvenlik önlemini aşmaya çalışmaz. Yalnızca yetkili olduğunuz sistemlerde, meşru işler için kullanın.
+
+## Projenin amacı
+
+kapsul'u bağımsız bir açık kaynak geliştiricisi olarak yazıyorum. Amacım Evren Platformu'nun kaynaklarını sömürmek değil; platformu geliştiricilerin günlük işine taşıyarak **kullanımını yaygınlaştırmak ve artırmak**.
+
+- **Platformun kurallarına uyar.** Herkes kendi hesabı ve kendi anahtarıyla çalışır. kapsul kotayı platformdan okuyup gösterir, aynı anda çalışan iş sayısını sınırlar; kotayı ya da kullanım sınırlarını aşmaya yönelik bir özelliği yoktur.
+- **Yapay zekâ sağlayıcılarına rakip değildir.** Claude bu akışın temel parçasıdır: zor işleri yapar ve sonuçları inceler. Evren modelleri rutin işleri üstlenir. Amaç birini diğerinin yerine koymak değil, birlikte verimli kullanmaktır.
+
+Evren ekibinden ya da sağlayıcılardan gelecek geri bildirime açığım; bir [issue](https://github.com/suleymanozyilmaz/kapsul/issues) açmanız yeterli.
+
 ## Kurulum
 
 Gereksinimler:
 - Python 3.11+ ve git
 - Bir Evren hesabı ve LLM API anahtarı (Evren panelinden alınır)
-- Aşağıdaki sandıklardan biri:
+- Yalıtılmış ortamı kurmak için aşağıdakilerden biri:
 
-| Sistem | Sandık |
+| Sistem | Yalıtımı sağlayan araç |
 |---|---|
 | Linux | Docker ya da Podman |
 | Windows | Docker Desktop (WSL 2, Linux konteynerleri) ya da Podman Desktop |
@@ -73,7 +101,7 @@ Konteyner imajı (`kapsul-agent`) ilk çalıştırmada yerelde kendiliğinden ol
 
 ```sh
 kapsul tasks github            # plan: her görevin önceliği (etiketten) ve modeli (kuraldan)
-kapsul queue github            # devret → sandıkta test → başarısızsa çıktıyla tekrar → gerekirse üst model
+kapsul queue github            # devret → yalıtılmış ortamda test → başarısızsa çıktıyla tekrar → gerekirse üst model
 kapsul review list             # durumlar ve harcanan belirteçler
 kapsul review show gh-42       # Claude'un okuduğu kısa paket: görev, ajan raporu, test sonucu, diff
 kapsul review approve gh-42    # dalı gönderir, taslak PR açar (--no-pr: yalnızca onayla)
@@ -84,7 +112,7 @@ kapsul review done gh-43       # Claude'un kendi yaptığı işi kapat  ·  drop
 - **Kaynak:** `github` (bulunduğunuz deponun açık issue'ları), `github:sahip/depo` ya da yerel bir markdown dosyası veya dizini. Markdown'da her `## ` başlığı bir görevdir; altına isteğe bağlı `labels:` ve `id:` satırları yazılır ([örnek](examples/tasks.md)). `--label bug`, `--only a,b`, `--limit 20` ile süzebilirsiniz.
 - **Yönlendirme:** yapılandırmadaki `[[routes]]` kurallarıyla yapılır; issue etiketinin eşleştiği ilk kural geçerli olur. Örnek: `bug` → deepseek, `feature` → glm, `security`/`architecture` → `claude`. `claude`'a yönlendirilen işler devredilmez, onları Claude oturumda kendisi yapar. Hiçbir kurala uymayan işler varsayılan modele gider.
 - **Öncelik:** `p0` > `critical` > `p1` > `high` > `p2` > `medium` > `p3` > `low` etiketlerinden okunur. İşler bu sırayla çalışır, aynı anda en fazla `max_concurrent` (varsayılan 2) iş yürür.
-- **Ön kontrol:** projenin testleri (`make test`, `go test ./...`, `npm test`, `cargo test` ya da `--check`/`check_command`) **sandığın içinde** çalışır. Test geçmezse ajan, hata çıktısıyla aynı dalda bir tur daha dener. `escalate_model` verildiyse son tur o modelle yapılır, verilmediyse iş Claude'a kalır.
+- **Ön kontrol:** projenin testleri (`make test`, `go test ./...`, `npm test`, `cargo test` ya da `--check`/`check_command`) **yalıtılmış ortamın içinde** çalışır. Test geçmezse ajan, hata çıktısıyla aynı dalda bir tur daha dener. `escalate_model` verildiyse son tur o modelle yapılır, verilmediyse iş Claude'a kalır.
 - **Yeniden çalıştırma:** işlenmiş görevler atlanır. `--redo ID` görevi dalını silip baştan çalıştırır. Var olan dalda devam etmek için `review reject` kullanılır.
 - **Claude Code ile:** `kapsul skill install` komutu `/kapsul` becerisini kurar (`--project` yalnızca bu depo için kurar). Claude Code'da `/kapsul github` yazdığınızda Claude planı gösterir ve onayınızı alır. Sonra kuyruğu çalıştırır, `claude`'a yönlendirilen işleri kendisi yapar ve diğerlerini yalnızca inceleme paketlerinden kontrol eder. Kod tabanını gezmez, testleri yeniden koşmaz; tasarruf buradan gelir. Taslak PR açmadan önce de sizden onay ister.
 
@@ -147,25 +175,25 @@ API anahtarı bu dosyada tutulmaz. `kapsul init` onu yalnızca sizin okuyabildi�
 | `EVREN_API_KEY` | Evren API anahtarı (eski adı `EVREN_API` de geçerli) |
 | `EVREN_ENDPOINT` | Geçit ucu, `ana-makine:port` biçiminde. Varsayılanı `evren-llmapi.ssyz.org.tr:443` (eski adı `EVREN_UC` de geçerli) |
 | `EVREN_MODEL`, `EVREN_DAILY_QUOTA`, `EVREN_QUOTA_THRESHOLD` | Model ve kota ayarlarını ezer |
-| `KAPSUL_BACKEND`, `KAPSUL_IMAGE`, `KAPSUL_CA_FILE` | Sandık ayarlarını ezer |
+| `KAPSUL_BACKEND`, `KAPSUL_IMAGE`, `KAPSUL_CA_FILE` | Yalıtılmış ortam ayarlarını ezer |
 
-**Kurumsal CA:** Geçidin TLS sertifikası kurumsal bir kök sertifika gerektiriyorsa `kapsul init --ca-file /yol/ca.pem` kullanın. Sandığa yalnızca bu tek dosya açılır.
+**Kurumsal CA:** Geçidin TLS sertifikası kurumsal bir kök sertifika gerektiriyorsa `kapsul init --ca-file /yol/ca.pem` kullanın. Yalıtılmış ortama yalnızca bu tek dosya açılır.
 
-**Ek araç zincirleri:** Temel imajda Go, Rust gibi araçlar yok. Gerekirse `FROM kapsul-agent:latest` ile kendi imajınızı oluşturun ([örnek](examples/Dockerfile.go)) ve `[run] image = "..."` ayarıyla onu seçin. Ön kontroldeki testler de bu imajda koşar. Sandıkta ağ kapalı olduğundan bağımlılıklar önceden indirilmiş olmalı (ör. `vendor/` dizini ya da imaja eklenmiş paketler).
+**Ek araç zincirleri:** Temel imajda Go, Rust gibi araçlar yok. Gerekirse `FROM kapsul-agent:latest` ile kendi imajınızı oluşturun ([örnek](examples/Dockerfile.go)) ve `[run] image = "..."` ayarıyla onu seçin. Ön kontroldeki testler de bu imajda koşar. Yalıtılmış ortamda ağ kapalı olduğundan bağımlılıklar önceden indirilmiş olmalı (ör. `vendor/` dizini ya da imaja eklenmiş paketler).
 
 ## Bütün komutlar
 
 | Komut | Ne yapar |
 |---|---|
 | `kapsul init` | Uç, API anahtarı, model ve günlük limit (bir kez) |
-| `kapsul run` | Tek bir görevi sandıkta çalıştırır |
+| `kapsul run` | Tek bir görevi yalıtılmış ortamda çalıştırır |
 | `kapsul tasks KAYNAK` | Görevleri öncelik ve yönlendirilecek modelle listeler |
-| `kapsul queue KAYNAK` | Görevleri Evren modellerine dağıtır, sandıkta test eder, gerekirse tekrarlatır |
+| `kapsul queue KAYNAK` | Görevleri Evren modellerine dağıtır, yalıtılmış ortamda test eder, gerekirse tekrarlatır |
 | `kapsul review list/show/approve/reject/done/drop` | Devredilen işleri inceler ve kapatır |
 | `kapsul skill install` | Claude Code için `/kapsul` becerisini kurar |
 | `kapsul models` | Geçitteki modelleri listeler |
 | `kapsul usage` | Platformun canlı kotası ve kapsul'un iş kaydı |
-| `kapsul doctor [--network]` | Kurulumu, sandıkları ve anahtarı denetler |
+| `kapsul doctor [--network]` | Kurulumu, yalıtılmış ortamları ve anahtarı denetler |
 | `kapsul image build` | Ajan imajını yeniden oluşturur |
 | `kapsul cleanup` | Yarıda kalan işlerden kalan konteyner ve ağları siler |
 
@@ -183,7 +211,7 @@ API anahtarı bu dosyada tutulmaz. `kapsul init` onu yalnızca sizin okuyabildi�
 ## Sınırlar
 
 - Taslak PR yalnızca GitHub'da (`gh` ile) açılır; GitLab şimdilik desteklenmiyor. `--no-pr` ile her depoda onaylayabilirsiniz.
-- kapsul yalnızca Evren geçidi için yazıldı.
+- kapsul şimdilik yalnızca Evren geçidiyle çalışır; ilerleyen sürümlerde bu değişebilir.
 - Ajanın yaptığı değişiklikler testlerden geçse bile birleştirmeden önce mutlaka incelenmeli; kapsul hiçbir şeyi kendiliğinden birleştirmez.
 
 ## Geliştirme
@@ -194,7 +222,7 @@ pip install -e .
 python -m unittest discover -s tests -t tests
 ```
 
-Konteyner testleri çalışan bir Docker ya da Podman gerektirir, macOS sandık testleri de macOS gerektirir. Bunlar yoksa testler atlanır. Ayrıntılar [CONTRIBUTING.md](CONTRIBUTING.md) dosyasında.
+Konteyner testleri çalışan bir Docker ya da Podman gerektirir, macOS yalıtım testleri de macOS gerektirir. Bunlar yoksa testler atlanır. Ayrıntılar [CONTRIBUTING.md](CONTRIBUTING.md) dosyasında.
 
 ## Lisans
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/hero.en.svg" width="880" alt="kapsul: Have Evren's models do the routine coding work, let Claude only review it. All inside an isolated sandbox.">
+  <img src="docs/assets/hero.en.svg" width="880" alt="kapsul: Planning and review stay with the main model, helper models do the routine coding. All in an isolated sandbox.">
 </p>
 
 <p align="center">
@@ -19,28 +19,39 @@
 
 When you work with Claude Code, most tokens go to routine work: small bug fixes, simple features, test
 updates. kapsul hands that work to models on the [Evren LLM gateway](https://evren.ssyz.org.tr) (for example
-`deepseek-v4.1-flash`). Claude is left with two jobs: the hard tasks, and reviewing results from a short review
-package.
+`deepseek-v4.1-flash`). Planning, the hard tasks and reviewing results from a short package stay with the main
+model (today, Claude).
 
 <p align="center">
-  <img src="docs/assets/flow.en.svg" width="900" alt="Flow: 50 issues → label rules (bug → deepseek, feature → glm, security → Claude) → Evren models do and test the work in the sandbox → review package (task, agent report, test result, diff) → Claude reviews → draft PR. Rejected work goes back to the sandbox with feedback; Claude does security/architecture tasks itself.">
+  <img src="docs/assets/flow.en.svg" width="900" alt="Flow: 1) The main model (today Claude Code) reads 50 issues and plans. 2) With your approval it delegates tasks by label rules (bug → deepseek, feature → glm) to Evren models, which do and test the work in the sandbox. 3) The main model reviews the review package (task, agent report, test result, diff) and sends rejected work back for one more round with feedback. 4) With your approval it opens a draft PR. security/architecture tasks stay with the main model.">
 </p>
 
-Meanwhile the agent runs in a sandbox. It can write only to its own git worktree. On the network it can reach
-only the Evren gateway. It cannot see credentials such as `.env` or `~/.ssh`, and it cannot plant git hooks.
+Meanwhile the agent runs in a **sandbox**, an isolated environment separated from the rest of your computer: it
+writes and tests code in its own copy of the project, but cannot reach your credentials or the rest of the internet.
 
 Two ways to use it:
 - **Backlog mode:** delegates GitHub issues or tasks from a markdown file, tests them and prepares them for
-  review. With the `/kapsul` skill in Claude Code, Claude runs the whole process.
+  review. With the `/kapsul` skill in Claude Code, the whole process runs from one session.
 - **Single job:** `kapsul run -m "fix that test"` runs one task with an Evren model in the sandbox.
 
-## Why a sandbox?
+## What is the sandbox?
 
-Claude Code's tool allowlist is not a security boundary on its own. Allowed commands (`make`, `npm run`,
-`go test`) run the project's code with your privileges, so a prompt injection could read your `.env`, reach the
-network or plant a git hook. The risk grows when the code was written by another model. kapsul moves the boundary
-to the operating system, and it never runs agent-written code outside the sandbox. Details in the
-[security model](docs/security.md).
+Think of the AI agent writing the code as a guest working on your computer. kapsul does not hand over the house
+keys; it gives the guest a closed room containing only what the job needs. Technically, that room is a
+Docker/Podman container or macOS's built-in `sandbox-exec` protection.
+
+| The agent can | The agent cannot |
+|---|---|
+| Read and write files in its own copy of the project | Write to your main checkout or your other files |
+| Run the tests and commit to its own branch | Plant a git hook that later runs code with your privileges |
+| Talk to the model on the Evren gateway | Reach any other address on the internet |
+| | Read secrets such as `.env`, `~/.ssh` or `~/.aws` |
+
+**Why is it needed?** Claude Code's tool allowlist is not a security boundary on its own. Allowed commands (`make`,
+`npm run`, `go test`) run the project's code with your privileges. A malicious instruction hidden in an issue or a
+file (a prompt injection) could use that to read your `.env` or reach the network. The risk grows when the code was
+written by another model. kapsul moves the boundary to the operating system, and it never runs agent-written code
+outside the sandbox. Details and known limits are in the [security model](docs/security.md).
 
 ```text
 kapsul run task.md
@@ -53,14 +64,47 @@ kapsul run task.md
   └─ result + usage log + git integrity check
 ```
 
+## Why not rely on a single model?
+
+Frontier models from providers such as OpenAI, Anthropic and Google are very capable, and they come with safeguards
+against misuse. Those safeguards are necessary, but in cybersecurity they can sometimes also stop harmless,
+legitimate work: fixing a vulnerability in your own code, writing a security test or analysing a log. Models run
+on-premises can be a better fit for this kind of work, because the organisation can set the rules to match its own
+needs.
+
+So we think the right approach is not to depend on one model but to **give each task to the model that suits it**.
+Today kapsul works with Claude and the Evren Platform; future versions may support other providers and on-premises
+models.
+
+- Today you decide which task goes to which model with [`[[routes]]` rules](examples/config.toml).
+  The example config leaves `security` tasks to Claude; you can route them to an Evren model instead.
+- The Evren gateway has a content filter of its own and may refuse some security-related prompts.
+- kapsul does not try to bypass the safeguards of any model or platform. Use it only for legitimate work on systems
+  you are authorised to work on.
+
+## Purpose of the project
+
+I write kapsul as an independent open-source developer. The goal is not to exploit the Evren Platform's resources
+but to **help more people use it, and use it more**, by bringing it into developers' everyday work.
+
+- **It respects the platform's rules.** Everyone uses their own account and their own key. kapsul reads the quota
+  from the platform and shows it, and limits how many jobs run at once; it has no feature for getting around quotas
+  or usage limits.
+- **It does not compete with AI providers.** Claude is an essential part of the workflow: it does the hard tasks and
+  reviews the results. Evren models take on the routine work. The aim is to use them well together, not to replace
+  one with the other.
+
+Feedback from the Evren team or from providers is welcome; just open an
+[issue](https://github.com/suleymanozyilmaz/kapsul/issues).
+
 ## Install
 
 Requirements:
 - Python 3.11+ and git
 - An Evren account and an LLM API key (from the Evren panel)
-- One of these sandboxes:
+- One of these to provide the sandbox:
 
-| System | Sandbox |
+| System | Sandbox provided by |
 |---|---|
 | Linux | Docker or Podman |
 | Windows | Docker Desktop (WSL 2, Linux containers) or Podman Desktop |
@@ -223,7 +267,7 @@ packages baked into the image).
 
 - Draft PRs are opened on GitHub only (with `gh`); GitLab is not supported yet. `--no-pr` approves in any
   repository.
-- kapsul is written for the Evren gateway only.
+- For now kapsul works with the Evren gateway only; this may change in future versions.
 - Review the agent's changes before merging, even when the tests pass; kapsul never merges anything by itself.
 
 ## Development

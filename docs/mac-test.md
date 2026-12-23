@@ -20,7 +20,7 @@ Sürüm eskiyse Homebrew ile yeni bir sürüm kurun:
 brew install python@3.13
 ```
 
-macOS sandığı makinenizdeki `claude` komutunu kullanır:
+macOS yalıtılmış ortamı makinenizdeki `claude` komutunu kullanır:
 
 ```sh
 claude --version
@@ -59,7 +59,7 @@ kapsul --version
 
 Bu testler gerçek modeli çağırmaz ve kota harcamaz.
 
-**3a. Bütün testler, macOS sandık testleri dahil:**
+**3a. Bütün testler, macOS yalıtım testleri dahil:**
 
 ```sh
 KAPSUL_TEST_MACOS=1 python -m unittest discover -s tests -t tests -v
@@ -138,7 +138,7 @@ Aşağıdaki bütün komutları `~/kapsul-deneme` dizinindeyken çalıştırın.
 
 ---
 
-## 7. Gerçek Evren senaryoları (macOS sandığı)
+## 7. Gerçek Evren senaryoları (macOS yalıtılmış ortamı)
 
 Her senaryo az miktarda kota harcar.
 
@@ -164,7 +164,7 @@ git log --oneline -1 kapsul/s2
 
 Beklenen: ajanın attığı commit görünür.
 
-> Ajan yanıtında `packed-refs.lock` için bir izin hatasından söz edebilir. Bu zararsızdır: sandık paketlenmiş referans dosyasına yazmayı bilerek kapatır (açık olsaydı ajan başka dalları da değiştirebilirdi). Git kilidi alamayınca gevşek referansla devam eder ve commit yine atılır.
+> Ajan yanıtında `packed-refs.lock` için bir izin hatasından söz edebilir. Bu zararsızdır: yalıtılmış ortam paketlenmiş referans dosyasına yazmayı bilerek kapatır (açık olsaydı ajan başka dalları da değiştirebilirdi). Git kilidi alamayınca gevşek referansla devam eder ve commit yine atılır.
 
 ### S3. `.env` okunamıyor mu?
 
