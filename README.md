@@ -13,6 +13,12 @@
 
 > **Bağımsız proje:** kapsul, Evren Platformu'nun resmî bir bileşeni değildir ve platformu işleten kuruluşlarla kurumsal bir bağlantısı bulunmaz. Evren LLM API'ye kendi hesabınız ve API anahtarınız üzerinden erişir. Kullanım, hesabınızın ve platformun geçerli koşullarına tabidir.
 
+
+
+https://github.com/user-attachments/assets/bd929b2f-aa06-44fc-a517-e0d5133e8de9
+
+
+
 ## Genel bakış
 
 **kapsul**, Evren LLM altyapısını yazılım geliştirme iş akışlarına entegre eden, çoklu model ve yapay zekâ ajanı orkestrasyonu sağlayan açık kaynaklı bir geliştirici aracıdır.
