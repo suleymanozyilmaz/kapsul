@@ -292,7 +292,7 @@ Beklenmeyen bir sonuçta kapsul'un tüm çıktısını ekleyin.
 
 ---
 
-## 10. İş listesi senaryosu (Evren'e devret, Claude'a kontrol ettir)
+## 10. İş listesi senaryosu (rutin işler yardımcı modellerde, inceleme ana modelde)
 
 Önce deneme deposuna küçük bir Python modülü, testi ve `make test` hedefi ekleyin:
 

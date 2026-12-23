@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/hero.svg" width="880" alt="kapsul: The primary model handles planning and review, while helper models handle routine coding tasks in isolated environments.">
+  <img src="docs/assets/hero.en.svg" width="880" alt="kapsul: The primary model handles planning and review, while helper models handle routine coding tasks in isolated environments.">
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-D97757" alt="MIT"></a>
 </p>
 
-<p align="center"><a href="README.md">Türkçe</a> · <a href="docs/guvenlik.md">Security model</a> · <a href="CONTRIBUTING.md">Contributing</a></p>
+<p align="center"><a href="README.md">Türkçe</a> · <a href="docs/security.md">Security model</a> · <a href="CONTRIBUTING.md">Contributing</a></p>
 
 > **Independent project:** kapsul is not an official component of Evren Platform and is not affiliated with the organization operating the platform. It accesses the Evren LLM API using your own account and API key. All usage is subject to your account terms and the platform's applicable policies.
 
@@ -26,7 +26,7 @@ https://github.com/user-attachments/assets/27463801-3a53-40f4-98fc-578760500aee
 In workflows powered by Claude Code, the primary model handles planning, architectural evaluation, and review. Routine tasks such as bug fixes, test updates, and smaller coding changes can be delegated to helper models available through the [Evren LLM API](https://evren.ssyz.org.tr). kapsul routes tasks to suitable models using configurable rules, making it possible to use different model capabilities within a single development workflow.
 
 <p align="center">
-  <img src="docs/assets/flow.svg" width="900" alt="Workflow: The primary model plans tasks; approved tasks are routed to helper models by labels and rules; agents code and run tests in isolated environments; the primary model reviews the result package; and a draft pull request is opened with user approval.">
+  <img src="docs/assets/flow.en.svg" width="900" alt="Workflow: The primary model plans tasks; approved tasks are routed to helper models by labels and rules; agents code and run tests in isolated environments; the primary model reviews the result package; and a draft pull request is opened with user approval.">
 </p>
 
 Delegated tasks run in workspaces separated from the main Git working directory. When a task finishes, kapsul prepares a review package containing the task description, agent report, test results, and code diff. The user or primary model can review the changes, approve the task, or request another iteration with feedback.
@@ -80,7 +80,7 @@ kapsul uses operating-system-level isolation mechanisms to separate the agent's 
 
 The effective access boundaries depend on the selected backend, operating system, and configuration. In particular, allowing commands to run is not, by itself, a sufficient security boundary: commands such as build and test scripts may execute repository code. Malicious instructions embedded in repository content or issue descriptions can introduce prompt-injection risks. Isolation is designed to reduce these risks, but it should not be treated as an absolute security guarantee.
 
-Review agent-generated code before running or merging it. See the [Security Model](docs/guvenlik.md) for security assumptions, backend-specific behavior, and known limitations.
+Review agent-generated code before running or merging it. See the [Security Model](docs/security.md) for security assumptions, backend-specific behavior, and known limitations.
 
 ## Multi-model approach
 
