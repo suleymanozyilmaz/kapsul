@@ -40,6 +40,8 @@ def prepare_worktree(job: Job, cfg) -> gitinfo.Layout:
         return gitinfo.layout(job.worktree)
     try:
         repo = gitinfo.layout(job.repo)
+    except gitinfo.NoCommitsError as e:
+        raise JobError(str(e))
     except gitinfo.GitError:
         raise JobError(f"{Path(job.repo).resolve()} is not a git repository; run kapsul inside one or pass --worktree")
     root = Path(cfg.worktree_root).expanduser() if cfg.worktree_root else \

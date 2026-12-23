@@ -175,6 +175,8 @@ def cmd_run(args):
 def _main_repo(path):
     try:
         return gitinfo.layout(path).main_repo
+    except gitinfo.NoCommitsError as e:
+        raise runner.JobError(str(e))
     except gitinfo.GitError:
         raise runner.JobError(f"{Path(path).resolve()} is not a git repository")
 

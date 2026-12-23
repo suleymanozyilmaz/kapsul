@@ -27,6 +27,10 @@ class GitError(Exception):
     pass
 
 
+class NoCommitsError(GitError):
+    pass
+
+
 @dataclass
 class Layout:
     worktree: Path       # the agent's working directory (top level)
@@ -44,6 +48,8 @@ def layout(path) -> Layout:
     p = Path(path).resolve()
     if git("rev-parse", "--is-inside-work-tree", cwd=p, check=False) != "true":
         raise GitError(f"not a git working tree: {p}")
+    if not git("rev-parse", "--verify", "--quiet", "HEAD", cwd=p, check=False):
+        raise NoCommitsError(f"{p} has no commits yet; make a first commit, then run kapsul again")
     top = Path(git("rev-parse", "--show-toplevel", cwd=p)).resolve()
     gitdir = Path(git("rev-parse", "--absolute-git-dir", cwd=top)).resolve()
     common = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=top)).resolve()

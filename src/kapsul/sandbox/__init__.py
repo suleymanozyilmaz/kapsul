@@ -53,12 +53,13 @@ def engine_running(engine: str) -> tuple[bool, str]:
         r = subprocess.run([exe, "info", "--format", fmt], capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.TimeoutExpired) as e:
         return False, f"{engine} did not answer: {e}"
-    if r.returncode != 0:
+    version, _, os_type = r.stdout.strip().partition(" ")
+    # `docker info --format` can exit 0 with a blank version when the daemon is down.
+    if r.returncode != 0 or not version:
         msg = (r.stderr or r.stdout).strip().splitlines()
         detail = msg[-1][:160] if msg else "no output"
         hint = " - start Docker Desktop" if engine == "docker" and sys.platform in ("win32", "darwin") else ""
         return False, f"{engine} is installed but not running{hint} ({detail})"
-    version, _, os_type = r.stdout.strip().partition(" ")
     if os_type and os_type != "linux":
         return False, (f"{engine} runs {os_type} containers; kapsul needs Linux containers "
                        "(Docker Desktop: \"Switch to Linux containers\")")

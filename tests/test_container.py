@@ -11,11 +11,12 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from helpers import IsolatedTest, git, make_repo
 
 from kapsul import claude, gitinfo
-from kapsul.sandbox import RunSpec, container, engine_running
+from kapsul.sandbox import BackendUnavailable, RunSpec, choose, container, engine_running
 
 
 IDENTITY = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
@@ -35,6 +36,42 @@ def mount_targets(args):
             parts = dict(p.split("=", 1) if "=" in p else (p, True) for p in args[i + 1].split(","))
             out[parts["target"]] = parts
     return out
+
+
+class EngineRunningTests(unittest.TestCase):
+    DOWN = "Cannot connect to the Docker daemon at unix:///x/docker.sock. Is the docker daemon running?\n"
+
+    def fake_docker(self, returncode, stdout, stderr=""):
+        """Only docker is installed, and `docker info` answers like this."""
+        done = subprocess.CompletedProcess([], returncode, stdout, stderr)
+        for p in (mock.patch("kapsul.sandbox.shutil.which", lambda exe: "/bin/docker" if exe == "docker" else None),
+                  mock.patch("kapsul.sandbox.subprocess.run", return_value=done)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_running(self):
+        self.fake_docker(0, "24.0.7 linux\n")
+        self.assertEqual(engine_running("docker"), (True, "24.0.7"))
+
+    def test_stopped_daemon_with_exit_code_0(self):
+        # With --format, docker 24 exits 0 when the daemon is down: a blank version, the error on stderr.
+        self.fake_docker(0, " \n", self.DOWN)
+        ok, why = engine_running("docker")
+        self.assertFalse(ok)
+        self.assertIn("installed but not running", why)
+        self.assertIn("Cannot connect", why)
+
+    def test_stopped_daemon_with_error_code(self):
+        self.fake_docker(1, "", self.DOWN)
+        self.assertFalse(engine_running("docker")[0])
+
+    def test_auto_skips_a_stopped_docker(self):
+        self.fake_docker(0, " \n", self.DOWN)
+        with mock.patch("kapsul.sandbox.macos_available", return_value=(True, "sandbox-exec")):
+            self.assertEqual(choose("auto").name, "macos")
+        with mock.patch("kapsul.sandbox.macos_available", return_value=(False, "sandbox-exec is macOS only")):
+            with self.assertRaisesRegex(BackendUnavailable, "installed but not running"):
+                choose("auto")
 
 
 class SecretScanTests(unittest.TestCase):

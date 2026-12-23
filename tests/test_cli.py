@@ -4,7 +4,7 @@ import sys
 import unittest
 from unittest import mock
 
-from helpers import IsolatedTest
+from helpers import IsolatedTest, git
 
 from kapsul import cli, config, paths
 
@@ -40,6 +40,22 @@ class CliTests(IsolatedTest):
         os.environ["EVREN_ENDPOINT"] = "gw.example.org"
         with mock.patch("kapsul.runner.choose"):
             self.assertEqual(cli.main(["run", "-m", "x", "--repo", str(self.tmp)]), 2)
+
+    def test_repo_without_commits(self):
+        os.environ["EVREN_API_KEY"] = "t"
+        os.environ["EVREN_ENDPOINT"] = "gw.example.org"
+        repo = self.tmp / "empty"
+        repo.mkdir()
+        git(repo, "init", "-q", "-b", "main")
+        (repo / "tasks.md").write_text("## A task\n", encoding="utf-8")
+        for argv in (["run", "-m", "x", "--repo", str(repo)],
+                     ["tasks", str(repo / "tasks.md"), "--repo", str(repo)]):
+            with self.subTest(argv[0]), mock.patch("kapsul.runner.choose"), \
+                    mock.patch("kapsul.cli._out") as out:
+                self.assertEqual(cli.main(argv), 2)
+                message = out.call_args.args[0]
+                self.assertIn("has no commits yet", message)
+                self.assertNotIn("not a git repository", message)
 
     def test_usage_empty(self):
         with mock.patch.object(sys, "stdout", io.StringIO()) as out:
