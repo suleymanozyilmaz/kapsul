@@ -129,6 +129,14 @@ kapsul is an independent open-source project, not an official Evren Platform pro
 
 ### Install
 
+kapsul is installed with [pipx](https://pipx.pypa.io). On macOS, if you do not have pipx, install it first and then open a new terminal (for other systems, see the pipx documentation):
+
+```sh
+brew install pipx && pipx ensurepath
+```
+
+Install and configure kapsul:
+
 ```sh
 pipx install git+https://github.com/suleymanozyilmaz/kapsul   # alternative: uv tool install git+https://...
 kapsul init                # configures the API key, prompts for a model, and reads the daily quota

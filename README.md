@@ -129,6 +129,14 @@ kapsul bağımsız bir açık kaynak projesidir; Evren Platformu'nun resmî ür�
 
 ### Yükleme
 
+kapsul, [pipx](https://pipx.pypa.io) ile kurulur. macOS'ta pipx yoksa önce onu kurun, ardından yeni bir terminal açın (diğer sistemler için pipx belgelerine bakın):
+
+```sh
+brew install pipx && pipx ensurepath
+```
+
+kapsul'u kurup yapılandırın:
+
 ```sh
 pipx install git+https://github.com/suleymanozyilmaz/kapsul   # alternatif: uv tool install git+https://...
 kapsul init                # API anahtarını yapılandırır, model seçtirir ve günlük limiti platformdan alır
