@@ -13,6 +13,12 @@
 
 > **Independent project:** kapsul is not an official component of Evren Platform and is not affiliated with the organization operating the platform. It accesses the Evren LLM API using your own account and API key. All usage is subject to your account terms and the platform's applicable policies.
 
+
+
+https://github.com/user-attachments/assets/27463801-3a53-40f4-98fc-578760500aee
+
+
+
 ## Overview
 
 **kapsul** is an open-source developer tool that integrates the Evren LLM infrastructure into software development workflows through multi-model and AI-agent orchestration.
